@@ -1,6 +1,22 @@
 import AppKit
 import SwiftUI
 
+/// Caches `accessibilityDisplayShouldReduceMotion` so animated views can read it every frame
+/// without a main-thread IPC call. Refreshed only when the accessibility setting changes.
+final class FlowReduceMotionCache {
+    static let shared = FlowReduceMotionCache()
+    private(set) var value: Bool
+    private init() {
+        value = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification,
+            object: nil, queue: .main
+        ) { [weak self] _ in
+            self?.value = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        }
+    }
+}
+
 /// Ten-bar level waveform inside the pill. 46 x 18 including 4 pt side padding; bars may overflow
 /// the box vertically.
 struct FlowBarWaveform: View {
@@ -22,9 +38,10 @@ struct FlowBarWaveform: View {
         (0.0, 1.0), (0.2, 1.2), (0.4, 1.5), (0.8, 1.1), (0.9, 1.3), (1.0, 1.0),
     ]
 
-    private var reduceMotion: Bool {
-        NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-    }
+    /// Reading `accessibilityDisplayShouldReduceMotion` is a main-thread IPC call; the waveform
+    /// body runs every display frame, so we read a cached value refreshed only when the setting
+    /// actually changes. Polling the live property at frame rate was a major cause of pill lag.
+    private var reduceMotion: Bool { FlowReduceMotionCache.shared.value }
 
     var body: some View {
         TimelineView(.animation(minimumInterval: nil, paused: !isLive)) { context in

@@ -13,7 +13,7 @@ final class SystemInfoService {
             for: ModeManager.shared.currentEffectiveConfiguration
         )
         let info = """
-            === PARLE SYSTEM INFORMATION ===
+            === FREE FLOW SYSTEM INFORMATION ===
             Generated: \(Self.englishTimestamp())
 
             APP INFORMATION:

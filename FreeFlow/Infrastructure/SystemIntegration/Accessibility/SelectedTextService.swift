@@ -5,7 +5,7 @@ import os
 
 @MainActor
 final class SelectedTextService {
-    private static let logger = Logger(subsystem: "com.jaydenghiyam.parle", category: "SelectedTextService")
+    private static let logger = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "SelectedTextService")
     private static let textManager = SelectedTextManager.shared
     private static let selectedTextStrategies: [TextStrategy] = [
         .accessibility,

@@ -6,7 +6,7 @@ import os
 enum FlowStatsBackfill {
     static let flagKey = "FlowStatsBackfilledV1"
 
-    private static let logger = Logger(subsystem: "com.jaydenghiyam.parle", category: "FlowStatsBackfill")
+    private static let logger = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "FlowStatsBackfill")
 
     static var isNeeded: Bool { !UserDefaults.standard.bool(forKey: flagKey) }
 

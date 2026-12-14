@@ -13,6 +13,12 @@ final class ShortcutMonitor {
         case mouseUp
     }
 
+    /// One binding of an action; an action can have several, and any of them triggers it.
+    private struct Slot: Hashable {
+        let action: ShortcutAction
+        let index: Int
+    }
+
     private struct ShortcutState {
         var shortcut: Shortcut
         var isDown = false
@@ -30,7 +36,7 @@ final class ShortcutMonitor {
     /// last release, the event's own flag state is trusted and the missing half is filled in.
     private static let missedModifierEventWindow: TimeInterval = 0.6
 
-    private var shortcuts: [ShortcutAction: ShortcutState] = [:]
+    private var shortcuts: [Slot: ShortcutState] = [:]
     private var pressedKeyCodes = Set<UInt16>()
     private var suppressedMouseButtons = Set<UInt16>()
     private var interruptibleActions: Set<ShortcutAction> = []
@@ -45,7 +51,7 @@ final class ShortcutMonitor {
     private var tapRetryTimer: Timer?
     /// fn straight from the keyboard's HID reports; once live, fn events from the tap are ignored.
     private let fnHID = FnHIDMonitor()
-    private let logger = Logger(subsystem: "com.jaydenghiyam.parle", category: "ShortcutMonitor")
+    private let logger = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "ShortcutMonitor")
 
     private static let shortcutInterruptionWindow: TimeInterval = 1.0
 
@@ -55,7 +61,7 @@ final class ShortcutMonitor {
 
     @discardableResult
     func start(
-        shortcuts: [ShortcutAction: Shortcut],
+        shortcuts: [ShortcutAction: [Shortcut]],
         interruptibleActions: Set<ShortcutAction> = [],
         standaloneModifierActions: Set<ShortcutAction> = [],
         onShortcutDown: @escaping (ShortcutAction, TimeInterval) -> Void,
@@ -65,8 +71,10 @@ final class ShortcutMonitor {
     ) -> Bool {
         stop()
 
-        for (action, shortcut) in shortcuts {
-            self.shortcuts[action] = ShortcutState(shortcut: shortcut)
+        for (action, bindings) in shortcuts {
+            for (index, shortcut) in bindings.enumerated() {
+                self.shortcuts[Slot(action: action, index: index)] = ShortcutState(shortcut: shortcut)
+            }
         }
 
         guard !self.shortcuts.isEmpty else {
@@ -245,16 +253,16 @@ final class ShortcutMonitor {
     }
 
     private func releasePressedShortcuts(eventTime: TimeInterval) {
-        for action in Array(shortcuts.keys) {
-            guard var state = shortcuts[action] else { continue }
+        for slot in Array(shortcuts.keys) {
+            guard var state = shortcuts[slot] else { continue }
             let shouldDispatchUp = state.isDown && !state.requiresStandaloneRelease
             state.isDown = false
             state.pressedAt = nil
             state.isInterrupted = false
             state.requiresStandaloneRelease = false
-            shortcuts[action] = state
+            shortcuts[slot] = state
             if shouldDispatchUp {
-                dispatchShortcutUp(for: action, eventTime: eventTime)
+                dispatchShortcutUp(for: slot, eventTime: eventTime)
             }
         }
         pressedKeyCodes.removeAll()
@@ -287,14 +295,14 @@ final class ShortcutMonitor {
             handleShortcutInterruptions(keyCode: inputCode, eventTime: eventTime)
         }
 
-        for action in Array(shortcuts.keys) {
-            guard var state = shortcuts[action] else {
+        for slot in Array(shortcuts.keys) {
+            guard var state = shortcuts[slot] else {
                 continue
             }
 
             if state.shortcut.isModifierOnly {
                 handleModifierOnlyShortcut(
-                    action: action,
+                    slot: slot,
                     state: state,
                     kind: kind,
                     keyCode: inputCode,
@@ -337,21 +345,21 @@ final class ShortcutMonitor {
                 state.isDown = true
                 state.pressedAt = eventTime
                 state.isInterrupted = false
-                shortcuts[action] = state
+                shortcuts[slot] = state
                 if state.shortcut.kind == .mouseButton {
                     suppressedMouseButtons.insert(inputCode)
                 }
                 shouldSuppress = true
-                dispatchShortcutDown(for: action, eventTime: eventTime)
+                dispatchShortcutDown(for: slot, eventTime: eventTime)
             case .keyUp:
                 state.isDown = false
                 state.pressedAt = nil
                 state.isInterrupted = false
-                shortcuts[action] = state
+                shortcuts[slot] = state
                 if kind != .flagsChanged {
                     shouldSuppress = true
                 }
-                dispatchShortcutUp(for: action, eventTime: eventTime)
+                dispatchShortcutUp(for: slot, eventTime: eventTime)
             }
         }
 
@@ -428,7 +436,7 @@ final class ShortcutMonitor {
     }
 
     private func handleModifierOnlyShortcut(
-        action: ShortcutAction,
+        slot: Slot,
         state: ShortcutState,
         kind: EventKind,
         keyCode: UInt16,
@@ -446,7 +454,7 @@ final class ShortcutMonitor {
                 // The late event for a press already recovered from the hardware state: adopt it
                 // instead of reading it as a release.
                 state.recoveredFromHardware = false
-                shortcuts[action] = state
+                shortcuts[slot] = state
                 if state.shortcut.matchesModifierEvent(keyCode: keyCode, modifierFlags: modifierFlags) { return }
             }
             if state.shortcut.shouldReleaseModifierEvent(keyCode: keyCode, modifierFlags: modifierFlags) {
@@ -464,21 +472,21 @@ final class ShortcutMonitor {
                 state.isInterrupted = false
                 state.requiresStandaloneRelease = false
                 state.releasedAt = eventTime
-                shortcuts[action] = state
+                shortcuts[slot] = state
                 if shouldTrigger, let pressedAt {
-                    dispatchShortcutDown(for: action, eventTime: pressedAt)
-                    dispatchShortcutUp(for: action, eventTime: eventTime)
+                    dispatchShortcutDown(for: slot, eventTime: pressedAt)
+                    dispatchShortcutUp(for: slot, eventTime: eventTime)
                 } else if shouldDispatchUp {
-                    dispatchShortcutUp(for: action, eventTime: eventTime)
-                    if state.shortcut.keyCode == Self.fnKeyCode, !pressedAgain { watchFnHardware(action: action) }
+                    dispatchShortcutUp(for: slot, eventTime: eventTime)
+                    if state.shortcut.keyCode == Self.fnKeyCode, !pressedAgain { watchFnHardware(slot: slot) }
                 }
                 if pressedAgain {
                     logger.notice("fn release was never reported; treating this event as release + press")
                     state.isDown = true
                     state.pressedAt = eventTime
                     state.releasedAt = nil
-                    shortcuts[action] = state
-                    dispatchShortcutDown(for: action, eventTime: eventTime)
+                    shortcuts[slot] = state
+                    dispatchShortcutDown(for: slot, eventTime: eventTime)
                 }
             }
 
@@ -491,14 +499,14 @@ final class ShortcutMonitor {
         if state.shortcut.matchesModifierEvent(keyCode: keyCode, modifierFlags: modifierFlags) || fnWithControl {
             state.isDown = true
             state.pressedAt = eventTime
-            state.requiresStandaloneRelease = standaloneModifierActions.contains(action)
+            state.requiresStandaloneRelease = standaloneModifierActions.contains(slot.action)
             state.isInterrupted = state.requiresStandaloneRelease && !pressedKeyCodes.isEmpty
-            shortcuts[action] = state
+            shortcuts[slot] = state
             if !state.requiresStandaloneRelease {
-                dispatchShortcutDown(for: action, eventTime: eventTime)
+                dispatchShortcutDown(for: slot, eventTime: eventTime)
             }
         } else if keyCode == state.shortcut.keyCode,
-            !standaloneModifierActions.contains(action),
+            !standaloneModifierActions.contains(slot.action),
             Shortcut.normalizedModifierFlags(modifierFlags, forKeyCode: keyCode).isEmpty,
             let releasedAt = state.releasedAt,
             eventTime - releasedAt <= Self.missedModifierEventWindow
@@ -507,9 +515,9 @@ final class ShortcutMonitor {
             // reported. It was a quick tap, so deliver it as one.
             logger.notice("fn press was never reported; treating this release as a tap")
             state.releasedAt = eventTime
-            shortcuts[action] = state
-            dispatchShortcutDown(for: action, eventTime: eventTime)
-            dispatchShortcutUp(for: action, eventTime: eventTime)
+            shortcuts[slot] = state
+            dispatchShortcutDown(for: slot, eventTime: eventTime)
+            dispatchShortcutUp(for: slot, eventTime: eventTime)
         }
     }
 
@@ -530,7 +538,7 @@ final class ShortcutMonitor {
             || CGEventSource.flagsState(.hidSystemState).contains(.maskSecondaryFn)
     }
 
-    private func watchFnHardware(action: ShortcutAction) {
+    private func watchFnHardware(slot: Slot) {
         fnWatchTimer?.cancel()
         guard !fnHID.isLive else { return }  // HID sees every edge; nothing to recover
         let started = ProcessInfo.processInfo.systemUptime
@@ -539,7 +547,7 @@ final class ShortcutMonitor {
         let timer = DispatchSource.makeTimerSource(queue: .main)
         timer.schedule(deadline: .now() + .milliseconds(5), repeating: .milliseconds(5), leeway: .milliseconds(1))
         timer.setEventHandler { [weak self] in
-            guard let self, var state = self.shortcuts[action] else {
+            guard let self, var state = self.shortcuts[slot] else {
                 self?.stopFnWatch()
                 return
             }
@@ -557,8 +565,8 @@ final class ShortcutMonitor {
                 state.pressedAt = downAt
                 state.releasedAt = nil
                 state.recoveredFromHardware = true
-                self.shortcuts[action] = state
-                self.dispatchShortcutDown(for: action, eventTime: downAt)
+                self.shortcuts[slot] = state
+                self.dispatchShortcutDown(for: slot, eventTime: downAt)
             } else if state.recoveredFromHardware {
                 guard now - started <= 5 else { self.stopFnWatch(); return }
                 guard !down else { hardwareUpAt = nil; return }
@@ -570,9 +578,9 @@ final class ShortcutMonitor {
                 state.pressedAt = nil
                 state.recoveredFromHardware = false
                 state.releasedAt = upAt
-                self.shortcuts[action] = state
-                self.dispatchShortcutUp(for: action, eventTime: upAt)
-                self.watchFnHardware(action: action)
+                self.shortcuts[slot] = state
+                self.dispatchShortcutUp(for: slot, eventTime: upAt)
+                self.watchFnHardware(slot: slot)
             } else {
                 // A real event took over.
                 self.stopFnWatch()
@@ -607,8 +615,8 @@ final class ShortcutMonitor {
             return
         }
 
-        for action in Array(shortcuts.keys) {
-            guard var state = shortcuts[action],
+        for slot in Array(shortcuts.keys) {
+            guard var state = shortcuts[slot],
                 state.isDown,
                 state.requiresStandaloneRelease,
                 !state.isInterrupted
@@ -623,7 +631,7 @@ final class ShortcutMonitor {
                 )
             if !isReleaseEvent {
                 state.isInterrupted = true
-                shortcuts[action] = state
+                shortcuts[slot] = state
             }
         }
     }
@@ -633,13 +641,13 @@ final class ShortcutMonitor {
             return
         }
 
-        for action in standaloneModifierActions {
-            guard shortcuts[action]?.shortcut.isModifierOnly == true else { continue }
+        for action in standaloneModifierActions
+        where shortcuts.contains(where: { $0.key.action == action && $0.value.shortcut.isModifierOnly }) {
             onStandaloneModifierChord?(action)
         }
 
-        for action in interruptibleActions {
-            guard var state = shortcuts[action],
+        for slot in Array(shortcuts.keys) where interruptibleActions.contains(slot.action) {
+            guard var state = shortcuts[slot],
                 state.isDown,
                 !state.isInterrupted,
                 let pressedAt = state.pressedAt,
@@ -650,18 +658,29 @@ final class ShortcutMonitor {
             }
 
             state.isInterrupted = true
-            shortcuts[action] = state
-            dispatchShortcutInterrupted(for: action, eventTime: eventTime)
+            shortcuts[slot] = state
+            dispatchShortcutInterrupted(for: slot.action, eventTime: eventTime)
         }
     }
 
-    private func dispatchShortcutDown(for action: ShortcutAction, eventTime: TimeInterval) {
+    /// True when another binding of the same action is held, so the action already is down.
+    private func otherBindingIsDown(_ slot: Slot) -> Bool {
+        shortcuts.contains { $0.key != slot && $0.key.action == slot.action && $0.value.isDown }
+    }
+
+    /// The action goes down with its first held binding...
+    private func dispatchShortcutDown(for slot: Slot, eventTime: TimeInterval) {
+        guard !otherBindingIsDown(slot) else { return }
+        let action = slot.action
         DispatchQueue.main.async { [onShortcutDown] in
             onShortcutDown?(action, eventTime)
         }
     }
 
-    private func dispatchShortcutUp(for action: ShortcutAction, eventTime: TimeInterval) {
+    /// ...and up when the last held binding is released.
+    private func dispatchShortcutUp(for slot: Slot, eventTime: TimeInterval) {
+        guard !otherBindingIsDown(slot) else { return }
+        let action = slot.action
         DispatchQueue.main.async { [onShortcutUp] in
             onShortcutUp?(action, eventTime)
         }

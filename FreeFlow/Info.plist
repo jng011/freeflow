@@ -32,19 +32,6 @@
 	</array>
 	<key>LSUIElement</key>
 	<false/>
-	<key>NSAppTransportSecurity</key>
-	<dict>
-		<key>NSExceptionDomains</key>
-		<dict>
-			<key>ts.net</key>
-			<dict>
-				<key>NSExceptionAllowsInsecureHTTPLoads</key>
-				<true/>
-				<key>NSIncludesSubdomains</key>
-				<true/>
-			</dict>
-		</dict>
-	</dict>
 	<key>NSAppleEventsUsageDescription</key>
 	<string>Flow reads the current browser tab address so it can format text for that site.</string>
 	<key>NSMicrophoneUsageDescription</key>

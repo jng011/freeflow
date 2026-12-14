@@ -22,7 +22,7 @@ final class FlowStatsStore: ObservableObject {
     private var pendingMilestoneCheck = false
     private var dayObserver: NSObjectProtocol?
     private let io = FlowStatsLogIO()
-    private let logger = Logger(subsystem: "com.jaydenghiyam.parle", category: "FlowStatsStore")
+    private let logger = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "FlowStatsStore")
 
     private init() {}
 
@@ -194,7 +194,7 @@ final class FlowStatsStore: ObservableObject {
 
 final class FlowStatsLogIO: @unchecked Sendable {
     private let queue = DispatchQueue(label: "com.jaydenghiyam.FreeFlow.stats-log", qos: .utility)
-    private let logger = Logger(subsystem: "com.jaydenghiyam.parle", category: "FlowStatsLog")
+    private let logger = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "FlowStatsLog")
 
     var logURL: URL { FlowPaths.file("flow-stats.jsonl") }
     var summaryURL: URL { FlowPaths.file("flow-stats-summary.json") }

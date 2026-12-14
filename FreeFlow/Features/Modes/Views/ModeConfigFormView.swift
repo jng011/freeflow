@@ -11,7 +11,6 @@ struct ModeConfigFormView: View {
     let onDelete: () -> ModeRemovalResult
     let openPromptEditor: (PromptEditorView.Mode) -> Void
 
-    @EnvironmentObject private var aiService: AIService
     @EnvironmentObject private var modeWarmupStore: ModeFormWarmupStore
     @FocusState private var isNameFieldFocused: Bool
 
@@ -189,25 +188,16 @@ struct ModeConfigFormView: View {
         Section("Transcription") {
             if warmupSnapshot.usableTranscriptionModels.isEmpty {
                 Text(
-                    "No transcription models available. Please connect to a cloud service or download a local model in the AI Models tab."
+                    "No transcription models available. Download a local model in Settings, Transcription."
                 )
                 .foregroundColor(.secondary)
             } else {
                 let availableModels = warmupSnapshot.usableTranscriptionModels
-                let openRouterModels: [any TranscriptionModel] = []
 
                 LabeledContent("Model") {
                     Menu {
                         ForEach(availableModels, id: \.selectionKey) { model in
                             transcriptionModelMenuItem(model)
-                        }
-
-                        if !openRouterModels.isEmpty {
-                            Menu("OpenRouter") {
-                                ForEach(openRouterModels, id: \.selectionKey) { model in
-                                    transcriptionModelMenuItem(model)
-                                }
-                            }
                         }
                     } label: {
                         Text(
@@ -295,16 +285,6 @@ struct ModeConfigFormView: View {
 
                 Spacer(minLength: 12)
 
-                if modelInfo.provider == .nativeApple {
-                    NativeAppleLanguageAssetControl(
-                        localeIdentifier: effectiveLanguage(for: modelInfo),
-                        isVisible: true,
-                        startsDownloadAutomatically: true
-                    )
-                    .layoutPriority(1)
-                    .frame(width: 28, height: 24)
-                }
-
                 Picker("", selection: languageBinding) {
                     ForEach(
                         availableLanguages(for: modelInfo).sorted(by: {
@@ -333,6 +313,8 @@ struct ModeConfigFormView: View {
 
     private var aiEnhancementSection: some View {
         Section("AI Enhancement") {
+            // Cleanup runs with the local engine picked in Settings > AI cleanup
+            // (Apple on-device or Ollama), so a mode only picks its prompt.
             Toggle("AI Enhancement", isOn: $draft.isAIEnhancementEnabled)
                 .onChange(of: draft.isAIEnhancementEnabled) { _, newValue in
                     if newValue {
@@ -351,110 +333,19 @@ struct ModeConfigFormView: View {
                     }
                 }
 
-            let providerBinding = Binding<AIProvider>(
-                get: {
-                    configuredSelectedAIProvider ?? aiProviderOptions.first ?? .openRouter
-                },
-                set: { newValue in
-                    draft.selectedAIProvider = newValue.rawValue
-                    draft.selectedAIModel = nil
-                }
-            )
-
             if draft.isAIEnhancementEnabled {
-                let providerOptions = aiProviderOptions
-
-                if providerOptions.isEmpty {
-                    LabeledContent("AI Provider") {
-                        Text("No providers connected")
+                if aiProviderOptions.isEmpty {
+                    LabeledContent("Cleanup engine") {
+                        Text("Set up cleanup in Settings, AI cleanup")
                             .foregroundColor(.secondary)
                             .italic()
                     }
                 } else {
-                    Picker("AI Provider", selection: providerBinding) {
-                        ForEach(providerOptions, id: \.self) { provider in
-                            Text(provider.rawValue).tag(provider)
-                        }
-                    }
-                    .onChange(of: draft.selectedAIProvider) { _, newValue in
-                        if let provider = newValue.flatMap({ AIProvider(rawValue: $0) }) {
-                            draft.selectedAIModel = warmupSnapshot.selectedModel(for: provider)
-                            if draft.selectedPromptId == nil {
-                                draft.selectedPromptId = warmupSnapshot.firstPromptId
-                            }
-                        }
-                    }
-                }
-
-                if let provider = configuredSelectedAIProvider {
-                    aiModelPicker(for: provider)
                     promptPicker
                     contextAwarenessRow
                 }
             }
         }
-    }
-
-    @ViewBuilder
-    private func aiModelPicker(for provider: AIProvider) -> some View {
-            let models = aiModelOptions(for: provider)
-            if models.isEmpty {
-                LabeledContent("AI Model") {
-                    Text(
-                        provider == .openRouter
-                            ? LocalizedStringKey("No models loaded") : LocalizedStringKey("No models available")
-                    )
-                    .foregroundColor(.secondary)
-                    .italic()
-                }
-            } else {
-                let modelBinding = Binding<String>(
-                    get: {
-                        if let model = draft.selectedAIModel, !model.isEmpty { return model }
-                        return warmupSnapshot.selectedModel(for: provider)
-                    },
-                    set: { newModelValue in
-                        draft.selectedAIModel = newModelValue
-                    }
-                )
-
-                if provider.supportsCustomModelID {
-                    EnhancementModelPicker(
-                        title: "AI Model",
-                        provider: provider,
-                        models: models,
-                        savedCustomModelID: aiService.customModelID(for: provider),
-                        draftModel: modelBinding
-                    )
-                } else {
-                    Picker("AI Model", selection: modelBinding) {
-                        ForEach(models, id: \.self) { model in
-                            Text(model).tag(model)
-                        }
-                    }
-                }
-
-                if provider == .openRouter {
-                    Button("Refresh Models") {
-                        Task { await aiService.fetchOpenRouterModels() }
-                    }
-                    .help("Refresh models")
-                }
-            }
-    }
-
-    private func aiModelOptions(for provider: AIProvider) -> [String] {
-        var models = warmupSnapshot.availableModels(for: provider)
-
-        if let selectedModel = draft.selectedAIModel,
-            !selectedModel.isEmpty,
-            !models.contains(selectedModel),
-            !provider.supportsCustomModelID
-        {
-            models.insert(selectedModel, at: 0)
-        }
-
-        return models
     }
 
     private var promptPicker: some View {
@@ -582,7 +473,7 @@ struct ModeConfigFormView: View {
                 Text("Command")
                 InfoTip(
                     LocalizedStringKey(
-                        "Runs locally with your user permissions. The final transcript is sent on stdin and exposed as PARLE_TRANSCRIPT."
+                        "Runs locally with your user permissions. The final transcript is sent on stdin and exposed as FLOW_TRANSCRIPT."
                     ))
                 Spacer()
                 Menu {

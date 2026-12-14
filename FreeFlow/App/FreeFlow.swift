@@ -43,12 +43,14 @@ struct FreeFlowApp: App {
         URLCache.shared = URLCache(memoryCapacity: 0, diskCapacity: 0)
 
         AppDefaults.registerDefaults()
+        // Move or drop settings older builds left behind before anything reads them.
+        FlowLegacyState.migrate()
         FlowFonts.registerAll()
         FlowDefaults.register()
         AppLanguagePreference.applyStored()
         AppAppearancePreference.applyStored()
 
-        let logger = Logger(subsystem: "com.jaydenghiyam.parle", category: "Initialization")
+        let logger = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "Initialization")
         // Keep existing model order stable; append new models after synced entities.
         let schema = Schema([
             Transcription.self,
@@ -96,9 +98,6 @@ struct FreeFlowApp: App {
         // Initialize services with proper sharing of instances
         let aiService = AIService()
         _aiService = StateObject(wrappedValue: aiService)
-        Task { @MainActor in
-            await aiService.fetchOpenRouterModelsIfNeededForMigration()
-        }
 
         let updaterViewModel = UpdaterViewModel()
         _updaterViewModel = StateObject(wrappedValue: updaterViewModel)
@@ -162,9 +161,9 @@ struct FreeFlowApp: App {
 
         // Flow services (order matters: stats and dictionary before Files and the MCP bridge).
         FlowModeSeeder.ensureDefaultMode()
-        FlowModeSeeder.migrateSlowCleanupModel()
         FlowScreenContextPermission.requestIfNeeded()
         FlowStatsStore.shared.start(modelContainer: resolvedContainer)
+        FlowCloudStatsSync.shared.start()
         FlowDictionaryStore.shared.configure(modelContext: resolvedContainer.mainContext)
         FlowFilesStore.shared.configure(engine: engine, modelContext: resolvedContainer.mainContext)
         FlowMCPBridge.shared.start()
@@ -325,9 +324,7 @@ struct FreeFlowApp: App {
                     FlowRootView()
                         .onAppear {
                             showLaunchRemindersIfNeeded()
-                            ParleEngine.shared.startMonitoring()
-                            ParleEngine.prepareOnDeviceModelIfNeeded(whisperModelManager: whisperModelManager)
-                            // ParleDictionarySeed is not run: it would add "Parle" and a parlay -> Parle rule.
+                            FlowTranscriptionEngine.prepareOnDeviceModelIfNeeded(whisperModelManager: whisperModelManager)
                             FlowDictionarySeed.runIfNeeded(context: container.mainContext)
 
                             // Run due audio-only cleanup and schedule future checks when transcript cleanup is not managing retention.
@@ -362,7 +359,7 @@ struct FreeFlowApp: App {
                 } else {
                     FlowOnboardingView()
                         .onAppear {
-                            ParleEngine.prepareOnDeviceModelIfNeeded(whisperModelManager: whisperModelManager)
+                            FlowTranscriptionEngine.prepareOnDeviceModelIfNeeded(whisperModelManager: whisperModelManager)
                         }
                 }
             }
@@ -435,14 +432,6 @@ struct FreeFlowApp: App {
                 .background(MainWindowRequestBridge(menuBarManager: menuBarManager))
         }
         .menuBarExtraStyle(.menu)
-
-        #if DEBUG
-            WindowGroup("Debug") {
-                Button("Toggle Menu Bar Only") {
-                    menuBarManager.isMenuBarOnly.toggle()
-                }
-            }
-        #endif
     }
 
     /// Only one notification fits on screen, so show at most one launch reminder.

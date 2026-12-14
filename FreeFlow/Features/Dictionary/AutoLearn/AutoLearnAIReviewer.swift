@@ -69,7 +69,7 @@ final class AutoLearnAIReviewer: @unchecked Sendable {
 
     private let enhancementService: AIEnhancementService
     private let logger = Logger(
-        subsystem: "com.jaydenghiyam.parle",
+        subsystem: "com.jaydenghiyam.FreeFlow",
         category: "AutoLearnAIReview"
     )
 
@@ -97,13 +97,15 @@ final class AutoLearnAIReviewer: @unchecked Sendable {
         }
 
         let connectedProviders = availableProviders(in: aiService)
-        // Respect the user's provider choice. Ollama keeps correction review on-device.
+        // Respect the user's provider choice. Both providers keep correction review on this Mac.
         guard let provider = AutoLearnSettings.selectedProvider ?? connectedProviders.first,
             connectedProviders.contains(provider)
         else {
             throw ReviewError.unavailable
         }
-        let modelName = AutoLearnSettings.selectedModel ?? aiService.selectedModel(for: provider)
+        // A saved model only applies to the provider it was saved with.
+        let savedModel = AutoLearnSettings.selectedProvider == provider ? AutoLearnSettings.selectedModel : nil
+        let modelName = savedModel ?? aiService.selectedModel(for: provider)
 
         let candidatesForReview = candidates.enumerated().map { index, candidate in
             AutoLearnReviewRequest.CandidateForReview(
@@ -117,7 +119,7 @@ final class AutoLearnAIReviewer: @unchecked Sendable {
         )
         let requestText = String(decoding: requestData, as: UTF8.self)
 
-        let loggedModelName = modelName ?? "provider-default"
+        let loggedModelName = modelName.isEmpty ? "provider-default" : modelName
         logger.notice(
             "Auto Learn review started provider=\(provider.rawValue, privacy: .public) model=\(loggedModelName, privacy: .public) candidates=\(candidates.count, privacy: .public)"
         )

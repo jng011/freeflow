@@ -64,13 +64,8 @@ class ModeShortcutManager {
 
     private func refreshModeShortcuts() {
         shortcutModeHandler.clearPendingModeDoubleTaps()
-        let shortcuts = ModeManager.shared.enabledConfigurations.reduce(into: [ShortcutAction: Shortcut]()) {
-            result, config in
-            let action = ShortcutAction.mode(config.id)
-            if let shortcut = ShortcutStore.shortcut(for: action) {
-                result[action] = shortcut
-            }
-        }
+        let shortcuts = ShortcutStore.shortcuts(
+            for: ModeManager.shared.enabledConfigurations.map { ShortcutAction.mode($0.id) })
         monitoredActions = Set(shortcuts.keys)
 
         shortcutMonitor.start(

@@ -2,9 +2,8 @@ import Foundation
 
 enum TranscriptionModelRegistry {
 
-    static var models: [any TranscriptionModel] {
-        predefinedModels + CustomCloudModelManager.shared.customModels + ParlePC.registryModels
-    }
+    /// Every model runs on this Mac.
+    static var models: [any TranscriptionModel] { predefinedModels }
 
     static func model(forSelectionKey key: String, in models: [any TranscriptionModel]) -> (any TranscriptionModel)? {
         if let model = models.first(where: { $0.selectionKey == key }) {
@@ -15,16 +14,7 @@ enum TranscriptionModelRegistry {
     }
 
     private static let predefinedModels: [any TranscriptionModel] = {
-        let nonCloudModels: [any TranscriptionModel] = [
-            // Native Apple Model
-            NativeAppleModel(
-                name: "apple-speech",
-                displayName: "Apple Speech",
-                description: "Uses the native Apple Speech framework for transcription. Requires macOS 26",
-                isMultilingualModel: true,
-                supportedLanguages: LanguageDictionary.forProvider(isMultilingual: true, provider: .nativeApple)
-            ),
-
+        let localModels: [any TranscriptionModel] = [
             // Parakeet Models
             FluidAudioModel(
                 name: "parakeet-tdt-0.6b-v2",
@@ -176,6 +166,6 @@ enum TranscriptionModelRegistry {
             ),
         ]
 
-        return nonCloudModels
+        return localModels
     }()
 }

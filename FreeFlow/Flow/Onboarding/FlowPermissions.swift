@@ -74,7 +74,7 @@ final class FlowPermissions: ObservableObject {
         case .microphone where status(for: .microphone).requiresSettings:
             openSettings(for: .microphone)
         case .microphone:
-            AVCaptureDevice.requestAccess(for: .audio) { _ in
+            AVCaptureDevice.requestAccess(for: .audio) { [weak self] _ in
                 Task { @MainActor [weak self] in self?.refresh() }
             }
         case .accessibility:

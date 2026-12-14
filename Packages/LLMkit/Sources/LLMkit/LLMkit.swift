@@ -1,18 +1,5 @@
-// LLMkit — Shared API client library for FreeFlow
+// LLMkit — shared chat types for FreeFlow
 //
-// Pure networking layer for cloud transcription and LLM enhancement APIs.
-// Platform-agnostic (macOS + iOS). No UI, no persistence, no app state.
-//
-// Transcription clients:
-//   - DeepgramClient
-//   - ElevenLabsClient
-//   - OpenAITranscriptionClient
-//   - MistralTranscriptionClient
-//   - SonioxClient
-//   - GeminiTranscriptionClient
-//   - GeminiStreamingClient
-//
-// LLM clients:
-//   - AnthropicLLMClient
-//   - GeminiLLMClient
-//   - OpenAILLMClient
+// Only the message type used by the local cleanup engines (Apple on-device model and
+// a local Ollama server) remains. The cloud API clients were removed: Free Flow keeps
+// all transcription and cleanup on this Mac.

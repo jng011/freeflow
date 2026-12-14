@@ -262,30 +262,39 @@ struct FlowShortcutsDialog: View {
         .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(FlowColor.backgroundTertiary))
     }
 
+    /// One box per binding of the action, then an "Add shortcut" box.
+    /// `removable: false` keeps at least one binding.
     private func selector(
         id: String,
         action: ShortcutAction,
         removable: Bool,
         onChange: @escaping () -> Void
     ) -> some View {
-        FlowShortcutSelector(
-            id: id,
-            action: action,
-            removable: removable,
-            activeRow: $activeRow,
-            onSaved: {
-                errors[id] = nil
-                onChange()
-                FlowToastCenter.shared.show("Shortcut saved", style: .success)
-            },
-            onRemoved: {
-                errors[id] = nil
-                onChange()
-            },
-            onError: { message in
-                errors[id] = message
+        let bindings = ShortcutStore.bindings(for: action)
+        return VStack(alignment: .leading, spacing: 6) {
+            ForEach(0...bindings.count, id: \.self) { index in
+                FlowShortcutSelector(
+                    id: "\(id)-\(index)",
+                    action: action,
+                    index: index,
+                    isAddRow: index == bindings.count && !bindings.isEmpty,
+                    removable: removable || bindings.count > 1,
+                    activeRow: $activeRow,
+                    onSaved: {
+                        errors[id] = nil
+                        onChange()
+                        FlowToastCenter.shared.show("Shortcut saved", style: .success)
+                    },
+                    onRemoved: {
+                        errors[id] = nil
+                        onChange()
+                    },
+                    onError: { message in
+                        errors[id] = message
+                    }
+                )
             }
-        )
+        }
     }
 
     private var hintBox: some View {
@@ -323,6 +332,9 @@ struct FlowShortcutsDialog: View {
 private struct FlowShortcutSelector: View {
     let id: String
     let action: ShortcutAction
+    /// Which binding this box edits; the add box uses the index past the last binding.
+    let index: Int
+    let isAddRow: Bool
     let removable: Bool
     @Binding var activeRow: String?
     let onSaved: () -> Void
@@ -344,6 +356,10 @@ private struct FlowShortcutSelector: View {
                 }
             } else if let shortcut {
                 FlowShortcutChips(tokens: FlowShortcutRules.tokens(shortcut))
+            } else if isAddRow {
+                Text("Add shortcut")
+                    .font(FlowFont.sans(12))
+                    .foregroundStyle(FlowColor.neutral500)
             } else {
                 Text("Click to add a shortcut")
                     .font(FlowFont.sans(12))
@@ -354,14 +370,18 @@ private struct FlowShortcutSelector: View {
                 FlowShortcutBoxIcon(icon: "x", fallback: "xmark", hint: "Cancel") {
                     stop()
                 }
+            } else if isAddRow {
+                FlowShortcutBoxIcon(icon: "plus", fallback: "plus", hint: "Add shortcut") {
+                    start()
+                }
             } else {
                 FlowShortcutBoxIcon(icon: "pencil", fallback: "pencil", hint: "Edit shortcut") {
                     start()
                 }
                 if removable && shortcut != nil {
                     FlowShortcutBoxIcon(icon: "x", fallback: "xmark", hint: "Remove shortcut") {
-                        ShortcutStore.setShortcut(nil, for: action)
-                        shortcut = nil
+                        ShortcutStore.removeShortcut(at: index, for: action)
+                        shortcut = currentShortcut
                         onRemoved()
                     }
                 }
@@ -372,7 +392,7 @@ private struct FlowShortcutSelector: View {
             if !recorder.isRecording { start() }
         }
         .onAppear {
-            shortcut = ShortcutStore.shortcut(for: action)
+            shortcut = currentShortcut
             recorder.preValidator = { FlowShortcutRules.preValidate($0) }
         }
         .onDisappear { stop() }
@@ -385,8 +405,13 @@ private struct FlowShortcutSelector: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: ShortcutStore.shortcutDidChange)) { notification in
             guard let changed = notification.object as? ShortcutAction, changed == action else { return }
-            shortcut = ShortcutStore.shortcut(for: action)
+            shortcut = currentShortcut
         }
+    }
+
+    private var currentShortcut: Shortcut? {
+        let bindings = ShortcutStore.bindings(for: action)
+        return bindings.indices.contains(index) ? bindings[index] : nil
     }
 
     private func start() {
@@ -394,7 +419,7 @@ private struct FlowShortcutSelector: View {
         recorder.errorHandler = { error, fallback, captured in
             onError(FlowShortcutRules.message(for: error, fallback: fallback, shortcut: captured))
         }
-        recorder.start(action: action) { newShortcut in
+        recorder.start(action: action, bindingIndex: index) { newShortcut in
             shortcut = newShortcut
             onSaved()
         }

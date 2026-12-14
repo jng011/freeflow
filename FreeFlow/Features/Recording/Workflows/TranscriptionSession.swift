@@ -14,6 +14,15 @@ protocol TranscriptionSession: AnyObject {
     func cancel()
 }
 
+/// A session that can clean up text while the person is still talking. The engine sets `liveCleaner`
+/// before `prepare` (when AI cleanup is on); the pipeline reads `liveCleanupResult()` after stop to
+/// paste the pre-cleaned prefix plus a freshly cleaned tail instead of cleaning the whole message.
+@MainActor
+protocol LiveCleanupProviding: AnyObject {
+    var liveCleaner: FlowLiveCleanup.Cleaner? { get set }
+    func liveCleanupResult() async -> (cleanedPrefix: String, rawRemainder: String)?
+}
+
 // MARK: - File-Based Session
 
 /// File-based session: records to file, uploads after stop.
@@ -49,7 +58,7 @@ final class FileTranscriptionSession: TranscriptionSession {
 
 /// Streaming session with automatic fallback to file-based upload on failure.
 @MainActor
-final class StreamingTranscriptionSession: TranscriptionSession {
+final class StreamingTranscriptionSession: TranscriptionSession, LiveCleanupProviding {
     private let streamingService: StreamingTranscriptionService
     private let fallbackService: TranscriptionService
     private var model: (any TranscriptionModel)?
@@ -57,7 +66,12 @@ final class StreamingTranscriptionSession: TranscriptionSession {
     private var streamingFailed = false
     private var startupTask: Task<Void, Never>?
     private var startupTaskID: UUID?
-    private let logger = Logger(subsystem: "com.jaydenghiyam.parle", category: "StreamingTranscriptionSession")
+    private let logger = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "StreamingTranscriptionSession")
+
+    /// Set by the engine when AI cleanup is on, before `prepare`; enables live cleanup during speech.
+    var liveCleaner: FlowLiveCleanup.Cleaner?
+    private var liveCleanup: FlowLiveCleanup?
+    private var lastFinalText: String?
 
     init(streamingService: StreamingTranscriptionService, fallbackService: TranscriptionService) {
         self.streamingService = streamingService
@@ -71,6 +85,15 @@ final class StreamingTranscriptionSession: TranscriptionSession {
         self.model = model
         self.context = context
         logger.notice("Streaming session prepare model=\(model.displayName, privacy: .public)")
+
+        // Clean settled sentences while the user keeps talking, so only a short tail is left at stop.
+        if let liveCleaner {
+            let live = FlowLiveCleanup(cleaner: liveCleaner)
+            liveCleanup = live
+            streamingService.onStableSegment = { [weak live] segment in
+                live?.receive(segment)
+            }
+        }
 
         // Return callback immediately; WebSocket connects in background
         let service = streamingService
@@ -129,6 +152,7 @@ final class StreamingTranscriptionSession: TranscriptionSession {
                     logger.notice(
                         "Streaming transcript received elapsed=\(Date().timeIntervalSince(start), format: .fixed(precision: 3), privacy: .public)s chars=\(text.count, privacy: .public)"
                     )
+                    lastFinalText = text
                     return text
                 case .requiresBatchFallback:
                     logger.notice("Streaming provider requested full batch transcription")
@@ -158,10 +182,36 @@ final class StreamingTranscriptionSession: TranscriptionSession {
         return text
     }
 
+    /// Cleaned-so-far text plus the still-to-clean tail, when live cleanup kept up with speech.
+    /// Returns nil (so the pipeline runs the normal full cleanup) when nothing was pre-cleaned, the
+    /// locked prefix drifted from the final transcript, or streaming fell back to batch.
+    func liveCleanupResult() async -> (cleanedPrefix: String, rawRemainder: String)? {
+        guard let liveCleanup, !streamingFailed, streamingService.stabilizationIntact,
+            let finalText = lastFinalText
+        else { return nil }
+        let stable = streamingService.stableEmittedText.trimmingCharacters(in: .whitespacesAndNewlines)
+        let finalTrimmed = finalText.trimmingCharacters(in: .whitespacesAndNewlines)
+        let tail: String
+        if stable.isEmpty {
+            // Nothing locked during speech (e.g. a short one-sentence dictation): no gain, run full.
+            return nil
+        } else if finalTrimmed == stable {
+            tail = ""
+        } else if finalTrimmed.hasPrefix(stable) {
+            tail = String(finalTrimmed.dropFirst(stable.count))
+        } else {
+            // Locked prefix no longer matches the final transcript; fall back to full cleanup.
+            return nil
+        }
+        return await liveCleanup.finish(tail: tail)
+    }
+
     func cancel() {
         startupTask?.cancel()
         startupTask = nil
         startupTaskID = nil
+        streamingService.onStableSegment = nil
+        liveCleanup = nil
         streamingService.cancel()
     }
 }

@@ -1,9 +1,10 @@
+import AppKit
 import Foundation
 import os
 
 @MainActor
 final class TranscriptionDelivery {
-    private let logger = Logger(subsystem: "com.jaydenghiyam.parle", category: "TranscriptionDelivery")
+    private let logger = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "TranscriptionDelivery")
 
     struct Request {
         let transcription: Transcription
@@ -178,7 +179,7 @@ final class TranscriptionDelivery {
         }
 
         // Fit the words to what's around the cursor, and notice when there's no text box.
-        let caret = ParleCaret.frontmostIsTerminal ? nil : ParleCaret.contextForPaste()
+        let caret = FlowCaret.frontmostIsTerminal ? nil : FlowCaret.contextForPaste()
         var textToPaste = deliverableText(from: text)
         if request.appliesStyleRules {
             textToPaste = FlowCleanupPolicy.applyFinalPeriodRule(
@@ -210,7 +211,7 @@ final class TranscriptionDelivery {
 
         let pastedText: String
         if let caret, caret.isEditable, !caret.isSecure, caret.before != nil || caret.after != nil {
-            pastedText = ParleCaret.fit(textToPaste, before: caret.before, after: caret.after, defaultTrailingSpace: appendSpace)
+            pastedText = FlowCaret.fit(textToPaste, before: caret.before, after: caret.after, defaultTrailingSpace: appendSpace)
         } else {
             pastedText = textToPaste + (appendSpace ? " " : "")
         }
@@ -219,6 +220,8 @@ final class TranscriptionDelivery {
         let pasteTask = CursorPaster.startPasteAtCursor(pastedText, keepOnClipboard: nowhereToType)
         if nowhereToType {
             // The words stay on the clipboard too; the card offers a Copy button.
+            Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "Caret")
+                .notice("Showing no-textbox card (app: \(NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? "?", privacy: .public))")
             FlowBarController.shared.showNoTextboxCard(text: textToPaste)
         }
 

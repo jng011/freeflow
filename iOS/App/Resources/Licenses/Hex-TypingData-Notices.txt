@@ -1,0 +1,67 @@
+Free Flow's keyboard bundles Hex's English typing data (from Hex for iPhone, github.com/anomalyco/hex,
+commit 052ae25d9447cf07989c53bf9e3c34b4c981383b): en.hextm, en.names, en.valid, en.spellings, en.hxkg and
+never-suggest.tsv. Their sources and licences, as Hex's ios/docs/acknowledgements.md gives them:
+
+GOOGLE BOOKS NGRAM DATA (en.hextm word and word-pair frequencies, en.names capitalization shares)
+Google Books Ngram Viewer, version 3 (2020-02-17), by Google and the Google Books Ngram contributors
+(https://storage.googleapis.com/books/ngrams/books/datasetsv3.html), licensed under Creative Commons
+Attribution 3.0 Unported (https://creativecommons.org/licenses/by/3.0/). Hex lowercased and summed counts for
+1980-2019, filtered spellings, selected informative pairs and quantized probabilities.
+
+SCOWL AND VARCON (English spellings: en.hextm, en.valid, en.spellings)
+SCOWL (Spell Checker Oriented Word Lists) and VarCon by Kevin Atkinson, sizes up to 70
+(http://wordlist.aspell.net/). Copyright 2000-2018 by Kevin Atkinson. Permission to use, copy, modify,
+distribute and sell these word lists, the associated scripts, the output created from the scripts, and its
+documentation for any purpose is hereby granted without fee, provided that the above copyright notice
+appears in all copies and that both that copyright notice and this permission notice appear in supporting
+documentation. Kevin Atkinson makes no representations about the suitability of this array for any purpose.
+It is provided "as is" without express or implied warranty.
+
+SCOWL's inflections come from WordNet 1.6, Copyright 1997 by Princeton University. All rights reserved.
+THIS SOFTWARE AND DATABASE IS PROVIDED "AS IS" AND PRINCETON UNIVERSITY MAKES NO REPRESENTATIONS OR
+WARRANTIES, EXPRESS OR IMPLIED. BY WAY OF EXAMPLE, BUT NOT LIMITATION, PRINCETON UNIVERSITY MAKES NO
+REPRESENTATIONS OR WARRANTIES OF MERCHANTABILITY OR FITNESS FOR ANY PARTICULAR PURPOSE OR THAT THE USE OF
+THE LICENSED SOFTWARE, DATABASE OR DOCUMENTATION WILL NOT INFRINGE ANY THIRD PARTY PATENTS, COPYRIGHTS,
+TRADEMARKS OR OTHER RIGHTS. The name of Princeton University or Princeton may not be used in advertising
+or publicity pertaining to distribution of the software and/or database.
+Its other sources (12Dicts, Moby Words II, and Brian Kelk's UK English Wordlist) are in the public domain.
+
+LEIPZIG CORPORA COLLECTION (newer English words and their spellings)
+Leipzig Corpora Collection (https://wortschatz-leipzig.de/en/download), English news downloads for 2023,
+2024 and 2025, Leipzig University and the Saxon Academy of Sciences and Humanities in Leipzig
+(D. Goldhahn, T. Eckart and U. Quasthoff, LREC 2012), licensed under Creative Commons Attribution 4.0
+(https://creativecommons.org/licenses/by/4.0/). Hex keeps only word counts, how many sites use each word
+and its spellings.
+
+ENGLISH KEY CALIBRATION (en.hxkg)
+Fitted from the training splits of futo-org/swipe.futo.org
+(https://huggingface.co/datasets/futo-org/swipe.futo.org) and Leiva et al., How-We-Swipe Shape-writing
+Dataset (MobileHCI 2021; https://osf.io/sj67f/). Per-key Gaussian distributions, quantized; no individual
+traces are bundled.
+
+MIT License
+
+Copyright (c) 2025 FUTO
+Copyright (c) 2021 L. A. Leiva, S. Kim, W. Cui, X. Bi, A. Oulasvirta
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the Software without restriction, including without
+limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the
+Software, and to permit persons to whom the Software is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial
+portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL
+THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF
+CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+
+LDNOOBW (never-suggest.tsv, the suggestion filter)
+List of Dirty, Naughty, Obscene, and Otherwise Bad Words
+(https://github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words/tree/5faf2ba42d7b1c0977169ec3611df25a3c08eb13),
+(c) 2012-2020 Shutterstock, Inc., and contributors, licensed under Creative Commons Attribution 4.0
+International (https://creativecommons.org/licenses/by/4.0/). Hex lowercased and classified the entries,
+omitted ordinary, medical and search-only terms, and added common slurs, inflections and spelling variants.

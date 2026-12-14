@@ -7,6 +7,7 @@ struct FlowFileJobRow: View {
     var onOpen: () -> Void
 
     @ObservedObject private var store = FlowFilesStore.shared
+    @ObservedObject private var notes = FlowFileNotes.shared
     @Environment(\.colorScheme) private var colorScheme
     @State private var preview: String?
     @State private var isHovering = false
@@ -16,7 +17,7 @@ struct FlowFileJobRow: View {
         HStack(alignment: .top, spacing: 12) {
             fileTile
             VStack(alignment: .leading, spacing: 4) {
-                Text(job.filename)
+                Text(notes.displayTitle(for: job))
                     .flowText(.smEmph)
                     .foregroundStyle(FlowColor.foreground)
                     .lineLimit(1)
@@ -95,6 +96,8 @@ struct FlowFileJobRow: View {
         if let size = job.fileSize, size > 0 {
             parts.append(FlowFileFormat.size(size))
         }
+        let extras = notes.extras(for: job.transcriptionID)
+        if extras.hasSpeakers { parts.append("\(extras.speakerCount) speakers") }
         parts.append(statusText)
         return parts.joined(separator: " · ")
     }
@@ -106,7 +109,9 @@ struct FlowFileJobRow: View {
         case FlowFileJob.Status.processing:
             return store.phaseText[job.id] ?? "Transcribing..."
         case FlowFileJob.Status.completed:
-            return "Done"
+            if let id = job.transcriptionID, case .running(_, _, let label) = notes.summaryState[id] { return label }
+            if let id = job.transcriptionID, case .failed = notes.summaryState[id] { return "Summary failed" }
+            return notes.extras(for: job.transcriptionID).summary == nil ? "Done" : "Summary ready"
         case FlowFileJob.Status.canceled:
             return "Canceled"
         default:

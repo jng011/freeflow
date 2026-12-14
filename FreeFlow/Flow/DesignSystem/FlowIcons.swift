@@ -58,7 +58,6 @@ enum FlowIconName: String, CaseIterable {
     case slidersHorizontal = "sliders-horizontal"
     case laptop
     case monitor
-    case server
     case shieldCheck = "shield-check"
     case sun
     case moon
@@ -129,7 +128,6 @@ enum FlowIconName: String, CaseIterable {
         case .slidersHorizontal: return "slider.horizontal.3"
         case .laptop: return "laptopcomputer"
         case .monitor: return "desktopcomputer"
-        case .server: return "macstudio"
         case .shieldCheck: return "checkmark.shield"
         case .sun: return "sun.max"
         case .moon: return "moon"

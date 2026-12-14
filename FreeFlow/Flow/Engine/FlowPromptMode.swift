@@ -30,7 +30,7 @@ enum FlowPromptMode {
     /// Ctrl pressed within this long after fn still switches the dictation to prompt mode.
     static let lateControlWindow: TimeInterval = 0.3
 
-    private static let logger = Logger(subsystem: "com.jaydenghiyam.parle", category: "PromptMode")
+    private static let logger = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "PromptMode")
     private static var activeForDictation = false
 
     static var isEnabled: Bool {

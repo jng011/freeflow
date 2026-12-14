@@ -1,6 +1,6 @@
 #!/bin/bash
 # Publish the notarized build to GitHub (repo jng011/freeflow) with a Sparkle appcast.
-# Run after `PARLE_TIMESTAMP=1 PARLE_BUILD=<n> scripts/ship-freeflow.sh` installed it.
+# Run after `FLOW_TIMESTAMP=1 FLOW_BUILD=<n> scripts/ship-freeflow.sh` installed it.
 #   scripts/publish-freeflow.sh "<release notes>"
 set -euo pipefail
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
@@ -17,7 +17,20 @@ SPARKLE_BIN="$REPO/.local-build/SourcePackages/artifacts/sparkle/Sparkle/bin"
 TAG="v$VERSION"
 ZIP="$DIST/Free-Flow-$VERSION.zip"
 rm -f "$ZIP"; ditto -c -k --sequesterRsrc --keepParent "$APP" "$ZIP"
-SIG_ATTRS=$("$SPARKLE_BIN/sign_update" --account parle-updates "$ZIP")
+# The EdDSA key that signs updates lives in the Keychain under this account. Installed copies
+# only accept updates signed by the key matching SUPublicEDKey, so check before signing.
+# If the key is still under an older account name, set SPARKLE_KEY_ACCOUNT to it, or move it:
+#   generate_keys --account <old> -x key.txt && generate_keys --account freeflow-updates -f key.txt
+# Never run generate_keys without -x/-f/-p: a new key would break updates for every installed copy.
+SPARKLE_ACCOUNT="${SPARKLE_KEY_ACCOUNT:-freeflow-updates}"
+EXPECTED_KEY=$(defaults read "$APP/Contents/Info.plist" SUPublicEDKey)
+KEYCHAIN_KEY=$("$SPARKLE_BIN/generate_keys" --account "$SPARKLE_ACCOUNT" -p 2>/dev/null || true)
+if [ "$KEYCHAIN_KEY" != "$EXPECTED_KEY" ]; then
+  echo "Sparkle key for Keychain account '$SPARKLE_ACCOUNT' is missing or doesn't match SUPublicEDKey."
+  echo "Set SPARKLE_KEY_ACCOUNT to the account that holds the key, or import it (see the comment above)."
+  exit 1
+fi
+SIG_ATTRS=$("$SPARKLE_BIN/sign_update" --account "$SPARKLE_ACCOUNT" "$ZIP")
 MIN_OS=$(defaults read "$APP/Contents/Info.plist" LSMinimumSystemVersion)
 cat > "$DIST/appcast.xml" <<XML
 <?xml version="1.0" encoding="utf-8"?>

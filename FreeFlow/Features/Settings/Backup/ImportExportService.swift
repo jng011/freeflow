@@ -190,9 +190,16 @@ class ImportExportService {
                 guard let shortcut = ShortcutStore.shortcut(for: .mode(config.id)) else { return nil }
                 return (config.id.uuidString, ShortcutBackup(shortcut))
             })
-
-        // Export custom models
-        let customModels = CustomCloudModelManager.shared.customModels.map { CustomModelBackup(model: $0) }
+        let modeShortcutBindings = Dictionary(
+            uniqueKeysWithValues: modeConfigs.compactMap { config -> (String, [ShortcutBackup])? in
+                let bindings = ShortcutStore.bindings(for: .mode(config.id))
+                return bindings.isEmpty ? nil : (config.id.uuidString, bindings.map(ShortcutBackup.init))
+            })
+        let shortcutBindings = Dictionary(
+            uniqueKeysWithValues: GeneralBackup.bindingActions.compactMap { action -> (String, [ShortcutBackup])? in
+                let bindings = ShortcutStore.bindings(for: action)
+                return bindings.isEmpty ? nil : (action.storageName, bindings.map(ShortcutBackup.init))
+            })
 
         // Fetch vocabulary words from SwiftData
         var exportedDictionaryItems: [WordBackup]? = nil
@@ -247,7 +254,8 @@ class ImportExportService {
             isAutoLearnDictionaryEnabled: AutoLearnSettings.isEnabled,
             autoLearnReviewSchedule: AutoLearnSettings.reviewSchedule.rawValue,
             autoLearnProvider: AutoLearnSettings.selectedProvider?.rawValue,
-            autoLearnModel: AutoLearnSettings.selectedModel
+            autoLearnModel: AutoLearnSettings.selectedModel,
+            shortcutBindings: shortcutBindings.isEmpty ? nil : shortcutBindings
         )
 
         let exportedSettings = BackupFile(
@@ -255,11 +263,11 @@ class ImportExportService {
             customPrompts: enhancementService.customPrompts,
             modeConfigs: modeConfigs,
             modeShortcuts: modeShortcuts.isEmpty ? nil : modeShortcuts,
+            modeShortcutBindings: modeShortcutBindings.isEmpty ? nil : modeShortcutBindings,
             vocabularyWords: exportedDictionaryItems,
             wordReplacements: exportedWordReplacements,
             generalSettings: generalSettingsToExport,
-            customEmojis: emojiManager.customEmojis,
-            customCloudModels: customModels
+            customEmojis: emojiManager.customEmojis
         )
 
         let encoder = JSONEncoder()
@@ -279,7 +287,7 @@ class ImportExportService {
         openPanel.canChooseFiles = true
         openPanel.canChooseDirectories = false
         openPanel.allowsMultipleSelection = false
-        openPanel.title = String(localized: "Import Parle Settings")
+        openPanel.title = String(localized: "Import Free Flow Settings")
         openPanel.message = String(localized: "Choose a settings backup, then select what you want to import.")
 
         guard openPanel.runModal() == .OK else {
@@ -341,8 +349,7 @@ class ImportExportService {
             showImportSuccessAlert(
                 message: String(
                     format: String(localized: "Settings imported successfully from %@.\n\nImported: %@."),
-                    url.lastPathComponent, categorySummary(for: selectedCategories)),
-                needsAPIKeyReminder: needsAPIKeyReminder(for: selectedCategories)
+                    url.lastPathComponent, categorySummary(for: selectedCategories))
             )
         } catch {
             showAlert(
@@ -384,10 +391,6 @@ class ImportExportService {
             .joined(separator: ", ")
     }
 
-    private func needsAPIKeyReminder(for categories: Set<BackupCategory>) -> Bool {
-        !categories.isDisjoint(with: [.prompts, .modes, .customModels])
-    }
-
     private func showAlert(title: String, message: String) {
         DispatchQueue.main.async {
             let alert = NSAlert()
@@ -399,36 +402,16 @@ class ImportExportService {
         }
     }
 
-    private func showImportSuccessAlert(message: String, needsAPIKeyReminder: Bool) {
+    private func showImportSuccessAlert(message: String) {
         DispatchQueue.main.async {
             let alert = NSAlert()
             alert.messageText = String(localized: "Import Successful")
-            var informativeText = message
-            if needsAPIKeyReminder {
-                informativeText +=
-                    "\n\n"
-                    + String(
-                        localized:
-                            "IMPORTANT: If you were using AI enhancement features, please make sure to reconfigure your API keys in the AI Models section."
-                    )
-            }
-            informativeText +=
-                "\n\n" + String(localized: "It is recommended to restart Parle for all changes to take full effect.")
-            alert.informativeText = informativeText
+            alert.informativeText =
+                message + "\n\n"
+                + String(localized: "It is recommended to restart Free Flow for all changes to take full effect.")
             alert.alertStyle = .informational
             alert.addButton(withTitle: String(localized: "OK"))
-            if needsAPIKeyReminder {
-                alert.addButton(withTitle: String(localized: "Configure API Keys"))
-            }
-
-            let response = alert.runModal()
-            if needsAPIKeyReminder && response == .alertSecondButtonReturn {
-                NotificationCenter.default.post(
-                    name: .navigateToDestination,
-                    object: nil,
-                    userInfo: ["destination": "AI Models"]
-                )
-            }
+            alert.runModal()
         }
     }
 }

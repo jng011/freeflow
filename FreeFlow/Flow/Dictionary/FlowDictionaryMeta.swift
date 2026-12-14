@@ -56,7 +56,7 @@ struct FlowDictionaryMetaRecord: Codable, Equatable, Sendable {
 final class FlowDictionaryMeta {
     static let shared = FlowDictionaryMeta()
 
-    private let logger = Logger(subsystem: "com.jaydenghiyam.parle", category: "FlowDictionaryMeta")
+    private let logger = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "FlowDictionaryMeta")
     private let ioQueue = DispatchQueue(label: "com.jaydenghiyam.FreeFlow.dictionary-meta", qos: .utility)
     private(set) var records: [String: FlowDictionaryMetaRecord] = [:]
     private var isLoaded = false

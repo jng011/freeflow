@@ -26,7 +26,7 @@ class TranscriptionPipeline {
     private let serviceRegistry: TranscriptionServiceRegistry
     private let enhancementService: AIEnhancementService?
     private let delivery = TranscriptionDelivery()
-    private let logger = Logger(subsystem: "com.jaydenghiyam.parle", category: "TranscriptionPipeline")
+    private let logger = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "TranscriptionPipeline")
 
     init(
         modelContext: ModelContext,
@@ -73,8 +73,6 @@ class TranscriptionPipeline {
         var askSiri = false
         var cleanupAccepted = false
         timing?.transcriptionID = transcription.id
-        timing?.transcriptionSource =
-            ParleEngine.shared.isUsingPC && ParlePC.isPCModel(model) ? "pc" : "mac"
         var responseError: String?
         var outputForDelivery: OutputRuntimeConfiguration?
         var responseConfig: EnhancementRuntimeConfiguration?
@@ -264,7 +262,7 @@ class TranscriptionPipeline {
                                 userMessage: rewritten.userMessage
                             )
                         } else if !usedFilteredAudio, !promptMode,
-                            var live = await (session as? ParlePCStreamingSession)?.liveCleanupResult()
+                            var live = await (session as? LiveCleanupProviding)?.liveCleanupResult()
                         {
                             // "Scratch that" right after the cleaned part takes back its last sentence.
                             if let crossed = FlowBacktrack.applyAcrossBoundary(
@@ -301,7 +299,7 @@ class TranscriptionPipeline {
                         // Measure against what's left once "scratch that" is applied, or a long
                         // retraction would look like the model dropping words.
                         // A prompt is restructured on purpose, so the length guard doesn't apply.
-                        if (promptMode && !enhancementResult.text.isEmpty) || ParleCleanupGuard.accepts(
+                        if (promptMode && !enhancementResult.text.isEmpty) || FlowCleanupGuard.accepts(
                             input: FlowBacktrack.apply(to: textForAI),
                             output: enhancementResult.text
                         ) {
@@ -317,7 +315,7 @@ class TranscriptionPipeline {
                             cleanupAccepted = true
                         } else {
                             // The model answered or rewrote instead of cleaning: paste what was said.
-                            Logger(subsystem: "com.jaydenghiyam.parle", category: "CleanupGuard")
+                            Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "CleanupGuard")
                                 .notice("Rejected cleanup output; pasting the raw transcript")
                             let rejectedTranscriptionID = transcription.id
                             FlowBarController.shared.showToast(
@@ -454,18 +452,6 @@ class TranscriptionPipeline {
             transcription.transcriptionStatus = TranscriptionStatus.completed.rawValue
         } catch {
             let errorDescription = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
-
-            if let nativeAppleError = error as? NativeAppleTranscriptionService.ServiceError,
-                nativeAppleError.shouldShowNotification
-            {
-                await MainActor.run {
-                    NotificationManager.shared.showNotification(
-                        title: errorDescription,
-                        type: .error,
-                        duration: 5.0
-                    )
-                }
-            }
 
             transcription.text = String(format: String(localized: "Transcription Failed: %@"), errorDescription)
             transcription.transcriptionStatus = TranscriptionStatus.failed.rawValue

@@ -92,7 +92,7 @@ final class FlowBarController: ObservableObject {
 
     let levelMeter = FlowBarLevelMeter()
 
-    private let logger = Logger(subsystem: "com.jaydenghiyam.parle", category: "FlowBar")
+    private let logger = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "FlowBar")
 
     private weak var engine: FreeFlowEngine?
     private weak var recorderUIManager: RecorderUIManager?
@@ -280,9 +280,12 @@ final class FlowBarController: ObservableObject {
         let showAlways = defaults.object(forKey: FlowKeys.showBarAlways) as? Bool ?? true
         let snoozeUntil = defaults.double(forKey: FlowKeys.barSnoozeUntil)
         let onboarded = defaults.bool(forKey: OnboardingSettings.completedV2Key)
+        let onlyWhileDictating = defaults.bool(forKey: FlowKeys.showOnlyWhileDictating)
         let now = Date().timeIntervalSince1970
 
-        restState = (!showAlways || snoozeUntil > now || !onboarded) ? .hidden : .resting
+        // When "only while dictating" is on, the idle/resting pill is hidden; live
+        // phases (initializing/activePTT/activeHandsFree/processing) still show via computeState().
+        restState = (onlyWhileDictating || !showAlways || snoozeUntil > now || !onboarded) ? .hidden : .resting
 
         snoozeTask?.cancel()
         snoozeTask = nil
@@ -474,15 +477,19 @@ final class FlowBarController: ObservableObject {
     }
 
     private func recomputeState(force: Bool = false) {
-        // Finish a toast morph before applying out-of-order phase updates.
         let now = Date()
-        if !force, now < morphingUntil {
+        let newState = computeState()
+        // A live dictation transition (entering/leaving active or processing) must apply
+        // immediately — gating these behind the toast morph made the pill lag up to ~0.5s
+        // behind what the user was actually doing. Only cosmetic idle changes wait for the morph.
+        let isLiveTransition = newState != state
+            && (newState.isActive || newState == .processing || state.isActive || state == .processing)
+        if !force, !isLiveTransition, now < morphingUntil {
             scheduleDeferredApply(after: morphingUntil.timeIntervalSince(now))
             return
         }
 
         updateMouseCapture()
-        let newState = computeState()
         if newState != state {
             let oldState = state
             if newState == .activeHandsFree && oldState != .activeHandsFree {
@@ -886,6 +893,11 @@ final class FlowBarController: ObservableObject {
         let now = Date()
         // Never move mid-morph.
         if !force, now < morphingUntil || now.timeIntervalSince(stateChangedAt) < 0.15 {
+            return
+        }
+        // Never relocate the pill to another display while a dictation is live — moving it to the
+        // cursor's screen mid-sentence made it "randomly disappear". Pin it for the session.
+        if !force, state.isActive || isSessionActive {
             return
         }
         guard let screen = Self.cursorScreen() ?? RecorderScreenResolver.resolve() else { return }

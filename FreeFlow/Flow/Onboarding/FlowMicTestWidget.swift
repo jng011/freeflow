@@ -89,7 +89,7 @@ final class FlowMicTestMeter: ObservableObject {
         case .authorized:
             break
         case .notDetermined:
-            AVCaptureDevice.requestAccess(for: .audio) { granted in
+            AVCaptureDevice.requestAccess(for: .audio) { [weak self] granted in
                 Task { @MainActor [weak self] in
                     if granted {
                         self?.start()
@@ -118,7 +118,7 @@ final class FlowMicTestMeter: ObservableObject {
         }
 
         let engine = AVAudioEngine()
-        let started = FlowMicTap.start(engine: engine, deviceID: deviceID) { db in
+        let started = FlowMicTap.start(engine: engine, deviceID: deviceID) { [weak self] db in
             Task { @MainActor [weak self] in
                 self?.ingest(db)
             }

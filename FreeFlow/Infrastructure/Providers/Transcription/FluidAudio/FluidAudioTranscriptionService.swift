@@ -12,7 +12,7 @@ class FluidAudioTranscriptionService: TranscriptionService {
     private var cachedModels: AsrModels?
     private var loadingTask: (version: AsrModelVersion, task: Task<AsrModels, Error>)?
     private let audioConverter = AudioConverter()
-    private let logger = Logger(subsystem: "com.jaydenghiyam.parle", category: "FluidAudioTranscriptionService")
+    private let logger = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "FluidAudioTranscriptionService")
 
     private func version(for model: any TranscriptionModel) -> AsrModelVersion {
         FluidAudioModelManager.asrVersion(for: model.name)
@@ -209,6 +209,24 @@ class FluidAudioTranscriptionService: TranscriptionService {
         }
 
         return result.text
+    }
+
+    /// Whole-file transcription that keeps word timestamps, for speaker labelling.
+    /// Runs on the full audio (no VAD trimming) so times line up with the diarizer.
+    /// Returns nil for models without token timings (Parakeet Unified, Nemotron).
+    func transcribeWords(samples: [Float], model: any TranscriptionModel, context: TranscriptionRequestContext)
+        async throws -> (text: String, words: [TimedWord])?
+    {
+        guard !FluidAudioModelManager.isParakeetUnifiedModel(named: model.name),
+            !FluidAudioModelManager.isNemotronModel(named: model.name)
+        else { return nil }
+        try await ensureModelsLoaded(for: version(for: model))
+        guard let asrManager else { throw ASRError.notInitialized }
+        var decoderState = TdtDecoderState.make(decoderLayers: await asrManager.decoderLayerCount)
+        let result = try await asrManager.transcribe(
+            samples, decoderState: &decoderState, language: Self.languageHint(from: context.language, model: model))
+        guard let timings = result.tokenTimings, !timings.isEmpty else { return nil }
+        return (result.text, WordAgreementEngine.mergeTokensToWords(timings))
     }
 
     private func loadAudioSamples(from audioURL: URL) throws -> [Float] {

@@ -11,19 +11,19 @@ LIVE="$HOME/Applications/Free Flow.app"
 BIN="Contents/MacOS/Free Flow"
 
 rm -rf "$STAGE"; mkdir -p "$STAGE"
-PARLE_OUT_DIR="$STAGE" "$REPO/scripts/build-freeflow.sh" | grep -vE 'replacing existing signature' || { echo "BUILD FAILED"; exit 1; }
+FLOW_OUT_DIR="$STAGE" "$REPO/scripts/build-freeflow.sh" | grep -vE 'replacing existing signature' || { echo "BUILD FAILED"; exit 1; }
 NEW="$STAGE/Free Flow.app"
 [ -d "$NEW" ] || { echo "BUILD FAILED: no app"; exit 1; }
 
-# PARLE_TIMESTAMP=1: notarize + staple the app and a DMG for friends before installing.
-if [ -n "${PARLE_TIMESTAMP:-}" ]; then
+# FLOW_TIMESTAMP=1: notarize + staple the app and a DMG for friends before installing.
+if [ -n "${FLOW_TIMESTAMP:-}" ]; then
     VER="$(defaults read "$NEW/Contents/Info" CFBundleShortVersionString)"
     DIST="$REPO/.local-build/dist/$VER"; rm -rf "$DIST"; mkdir -p "$DIST/dmg"
     ditto "$NEW" "$DIST/dmg/Free Flow.app"; ln -s /Applications "$DIST/dmg/Applications"
     DMG="$DIST/Free-Flow-$VER.dmg"
     hdiutil create -quiet -volname "Free Flow" -srcfolder "$DIST/dmg" -fs HFS+ -format UDZO -ov "$DMG" || { echo "DMG FAILED"; exit 1; }
-    codesign --force --timestamp --sign "${PARLE_SIGN_IDENTITY:?set PARLE_SIGN_IDENTITY in scripts/local.env}" "$DMG"
-    xcrun notarytool submit "$DMG" --keychain-profile "${PARLE_NOTARY_PROFILE:-parle-notary}" --wait > "$DIST/notary.log" 2>&1
+    codesign --force --timestamp --sign "${FLOW_SIGN_IDENTITY:?set FLOW_SIGN_IDENTITY in scripts/local.env}" "$DMG"
+    xcrun notarytool submit "$DMG" --keychain-profile "${FLOW_NOTARY_PROFILE:-freeflow-notary}" --wait > "$DIST/notary.log" 2>&1
     grep -q "status: Accepted" "$DIST/notary.log" || { echo "NOTARIZATION FAILED: $DIST/notary.log"; tail -5 "$DIST/notary.log"; exit 1; }
     xcrun stapler staple "$DMG" >/dev/null && xcrun stapler staple "$NEW" >/dev/null || { echo "STAPLE FAILED"; exit 1; }
     spctl -a -t open --context context:primary-signature "$DMG" && spctl -a -t exec "$NEW" && echo "NOTARIZED -> $DMG"

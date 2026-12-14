@@ -1,0 +1,18 @@
+Speech recognition models (downloaded in the app, not bundled)
+
+Parakeet Ultra
+  Core ML conversion: FluidInference/parakeet-ultra-coreml (https://huggingface.co/FluidInference/parakeet-ultra-coreml)
+  Based on moondream/parakeet-ultra, a post-training of NVIDIA parakeet-tdt-0.6b-v3.
+
+Parakeet Small (Parakeet TDT-CTC 110M)
+  Core ML conversion: FluidInference/parakeet-tdt-ctc-110m-coreml (https://huggingface.co/FluidInference/parakeet-tdt-ctc-110m-coreml)
+  Based on NVIDIA parakeet-tdt_ctc-110m.
+
+Parakeet models: Copyright NVIDIA Corporation. Parakeet Ultra post-training: moondream.
+Core ML conversions and quantization: FluidInference.
+
+These models are licensed under the Creative Commons Attribution 4.0 International License (CC BY 4.0):
+https://creativecommons.org/licenses/by/4.0/
+
+Changes: converted to Core ML and quantized by FluidInference; used unmodified by Free Flow.
+No warranties are given. The license may not give you all of the permissions necessary for your intended use.

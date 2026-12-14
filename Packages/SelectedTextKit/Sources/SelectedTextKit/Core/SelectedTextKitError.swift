@@ -27,7 +27,7 @@ public enum SelectedTextKitError: Error, LocalizedError, CustomNSError {
             return "Operation '\(operation)' timed out after \(duration) seconds"
         case .appleScriptExecution(_, let exitCode, let output):
             return
-                "AppleScript execution failed with exit code \(exitCode): \(output ?? "Unknown error")"
+                "AppleScript execution failed with exit code \(exitCode.map(String.init) ?? "unknown"): \(output ?? "Unknown error")"
         case .unsupportedBrowser(let bundleID):
             return "Browser '\(bundleID)' is not supported for AppleScript operations"
         case .browserNotFound:

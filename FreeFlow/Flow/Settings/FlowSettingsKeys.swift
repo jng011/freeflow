@@ -17,11 +17,16 @@ enum FlowKeys {
     static let contextAwareness = "FlowContextAwareness"  // Bool true
     static let dictionarySort = "FlowDictionarySort"  // String starred|newest|oldest|alpha, default "newest"
     static let soundPack = "FlowSoundPack"  // String FlowSoundPack.rawValue, default "default"
+    static let cleanupEngine = "FlowCleanupEngine"  // String FlowCleanupEngine.rawValue apple|ollama, default "apple"
+    static let ollamaModel = "FlowOllamaModel"  // String Ollama model tag, default "qwen3.5:4b"
+    static let ollamaUnloadAfter = "FlowOllamaUnloadAfter"  // Int seconds idle before unloading; 0 = right after, -1 = keep loaded; default 60
+    static let ollamaURL = "FlowOllamaURL"  // String, default "http://localhost:11434"
+    static let showOnlyWhileDictating = "FlowShowOnlyWhileDictating"  // Bool false — pill stays hidden until a dictation is active (Wispr-style)
 }
 
 /// Keys used only by the settings and onboarding screens.
 enum FlowSettingsPrivateKeys {
-    /// Value of ParleCleanupAutoEnabled before the cleanup level was set to None.
+    /// Value of FlowCleanupAutoEnabled before the cleanup level was set to None.
     static let previousLiveCleanup = "FlowPrevLiveCleanup"
     /// Last onboarding page the person reached, so a relaunch resumes there.
     static let onboardingPage = "FlowOnboardingPage"
@@ -30,11 +35,10 @@ enum FlowSettingsPrivateKeys {
 /// Existing keys (owned by older code) that the Flow settings read and write.
 enum FlowLegacyKeys {
     static let selectedLanguage = "SelectedLanguage"
-    static let liveCleanup = "ParleCleanupAutoEnabled"
+    static let liveCleanup = "FlowCleanupAutoEnabled"
     static let displayName = "dashboardDisplayName"
     static let skipShortEnhancement = "SkipShortEnhancement"
     static let shortEnhancementWordThreshold = "ShortEnhancementWordThreshold"
-    static let openRouterSelectedModel = "OpenRouterSelectedModel"
     static let restoreClipboard = "restoreClipboardAfterPaste"
     static let clipboardRestoreDelay = "clipboardRestoreDelay"
     static let vadEnabled = "IsVADEnabled"

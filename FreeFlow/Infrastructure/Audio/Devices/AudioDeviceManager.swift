@@ -18,7 +18,7 @@ enum AudioInputMode: String, CaseIterable {
 }
 
 class AudioDeviceManager: ObservableObject {
-    let logger = Logger(subsystem: "com.jaydenghiyam.parle", category: "AudioDeviceManager")
+    let logger = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "AudioDeviceManager")
     @Published var availableDevices: [(id: AudioDeviceID, uid: String, name: String)] = []
     @Published var selectedDeviceID: AudioDeviceID?
     @Published var inputMode: AudioInputMode = .custom
@@ -523,17 +523,14 @@ class AudioDeviceManager: ObservableObject {
         guard deviceID != 0 else { return nil }
 
         var address = createPropertyAddress(selector: selector, scope: scope)
-        var propertySize = UInt32(MemoryLayout<CFString>.size)
-        var property = "" as CFString
+        // Core Audio hands back a +1 CFString; read it through an Unmanaged slot instead of pointing at a
+        // Swift-managed CFString variable.
+        var property: Unmanaged<CFString>?
+        var propertySize = UInt32(MemoryLayout<Unmanaged<CFString>?>.size)
 
-        let status = AudioObjectGetPropertyData(
-            deviceID,
-            &address,
-            0,
-            nil,
-            &propertySize,
-            &property
-        )
+        let status = withUnsafeMutablePointer(to: &property) { pointer in
+            AudioObjectGetPropertyData(deviceID, &address, 0, nil, &propertySize, pointer)
+        }
 
         if status != noErr {
             logger.error(
@@ -542,7 +539,7 @@ class AudioDeviceManager: ObservableObject {
             return nil
         }
 
-        return property
+        return property?.takeRetainedValue()
     }
 
     func getUInt32DeviceProperty(

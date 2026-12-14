@@ -12,7 +12,7 @@ struct CustomCommandDeliveryContext {
     var environment: [String: String] {
         [
             "FREEFLOW_TRANSCRIPT": transcript,
-            "PARLE_TRANSCRIPT": transcript
+            "FLOW_TRANSCRIPT": transcript
         ]
     }
 }
@@ -54,7 +54,7 @@ enum CustomCommandDeliveryError: Error, LocalizedError {
 
 enum CustomCommandDeliveryRunner {
     private static let logger = Logger(
-        subsystem: "com.jaydenghiyam.parle", category: "CustomCommandDeliveryRunner")
+        subsystem: "com.jaydenghiyam.FreeFlow", category: "CustomCommandDeliveryRunner")
 
     static func run(
         command: String,

@@ -98,7 +98,7 @@ struct ModeView: View {
         VStack(spacing: 0) {
             AppScreenHeader(
                 title: "Modes",
-                infoMessage: "Modes help you set up Parle for different writing tasks, workflows, and scenarios."
+                infoMessage: "Modes help you set up Free Flow for different writing tasks, workflows, and scenarios."
             ) {
                 headerControls
             }
@@ -112,7 +112,7 @@ struct ModeView: View {
                                     Label("Create your first mode", systemImage: "square.grid.2x2")
                                 } description: {
                                     Text(
-                                        "Set how Parle transcribes and formats your speech, then start dictating in any app."
+                                        "Set how Free Flow transcribes and formats your speech, then start dictating in any app."
                                     )
                                 } actions: {
                                     Button("Add Mode") {

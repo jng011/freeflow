@@ -8,7 +8,7 @@ final class ModelPrewarmService: ObservableObject {
     private let transcriptionModelManager: TranscriptionModelManager
     private let whisperModelManager: WhisperModelManager
     private let modelContext: ModelContext
-    private let logger = Logger(subsystem: "com.jaydenghiyam.parle", category: "ModelPrewarm")
+    private let logger = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "ModelPrewarm")
     private lazy var serviceRegistry = TranscriptionServiceRegistry(
         modelProvider: whisperModelManager,
         modelsDirectory: whisperModelManager.modelsDirectory,
@@ -114,9 +114,6 @@ final class ModelPrewarmService: ObservableObject {
         switch model.provider {
         case .whisper, .fluidAudio:
             return true
-        default:
-            logger.notice("Skipping prewarm - cloud models don't need it")
-            return false
         }
     }
 

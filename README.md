@@ -5,7 +5,7 @@
 
 # Free Flow
 
-**The Wispr Flow workflow, free and open source.** Hold **fn**, talk, let go, and clean text appears wherever you're typing.
+**The Wispr Flow workflow, free and open source, on Mac and iPhone.** Hold **fn** (or tap the mic on the iPhone keyboard), talk, and clean text appears wherever you're typing.
 
 <a href="https://github.com/jng011/freeflow/releases/latest">
   <picture>
@@ -14,9 +14,9 @@
   </picture>
 </a>
 
-macOS 26+ &nbsp;·&nbsp; Apple Silicon &nbsp;·&nbsp; Free and open source
+macOS 26+ &nbsp;·&nbsp; Apple Silicon &nbsp;·&nbsp; iOS 26+ keyboard &nbsp;·&nbsp; Free and open source
 
-[Why](#why-free-flow) • [Features](#features) • [How it works](#how-it-works) • [Tour](#a-look-around) • [Install](#installation) • [Shortcuts](#shortcuts) • [AI agents](#let-ai-agents-see-your-dictations) • [Build from source](#build-from-source)
+[Why](#why-free-flow) • [Features](#features) • [How it works](#how-it-works) • [iPhone](#free-flow-for-iphone) • [Tour](#a-look-around) • [Install](#installation) • [Shortcuts](#shortcuts) • [AI agents](#let-ai-agents-see-your-dictations) • [Build from source](#build-from-source)
 
 </div>
 
@@ -67,7 +67,7 @@ GPL v3, written in Swift, notarized by Apple, and updated automatically. Read ev
 ### Everything you'd expect
 
 - **Hold fn to talk.** Double tap fn for hands-free, tap again to stop. The key is read straight from the keyboard, so fast double taps are never missed.
-- **Cleans up as you go.** Filler words, false starts and punctuation are fixed before the text is pasted. Use an OpenRouter, Anthropic or OpenAI key in **Settings > AI Cleanup**, or Apple Intelligence on-device where available.
+- **Cleans up as you go.** Filler words, false starts and punctuation are fixed before the text is pasted. Cleanup runs on this Mac: Apple Intelligence on-device, or a local Ollama model (**Settings > AI Cleanup**).
 - **"Scratch that."** Say it and the last thing you said is taken back.
 - **Dictionary.** Teach it names and jargon once and it spells them your way.
 - **Files.** Drop in a voice memo, meeting or video (MP3, M4A, WAV, MP4, MOV and more) for a clean transcript.
@@ -100,6 +100,26 @@ GPL v3, written in Swift, notarized by Apple, and updated automatically. Read ev
 3. **Cleanup runs.** Your dictionary spellings are applied and, if enabled, AI cleanup fixes fillers, false starts and punctuation.
 4. **Text appears** at your cursor, ready to send.
 
+
+## Free Flow for iPhone
+
+<p align="center">
+  <img src="./docs/ios/home.png" alt="Free Flow for iPhone: session card and insights" width="300">
+</p>
+
+A custom keyboard that dictates anywhere you can type, with everything running on the phone. Nothing is uploaded.
+
+- **Dictate from the keyboard.** Tap the mic, talk, tap the checkmark. The keyboard records only while you dictate, so the microphone indicator is off between dictations.
+- **Parakeet on device.** Transcription runs on the Neural Engine with NVIDIA's Parakeet (Small or Ultra, picked in Settings). It transcribes while you talk, so text is ready a moment after you stop.
+- **Cleanup on device.** Fixed rules for fillers, "scratch that", numbers and emails, plus an optional 484 MB S1-mini model (llama.cpp, CPU) or Apple Intelligence on-device. The cleanup model is loaded only while you dictate and released after a minute.
+- **A real keyboard.** Autocorrect, suggestions, swipe typing and adaptive touch from the open-source [Hex](https://github.com/anomalyco/hex) typing engine, under a Flow-style look. Double-space adds a period, and your text replacements and contacts are respected.
+- **Dictionary.** Names and jargon are spelled your way, including close sound-alikes.
+- **History.** Every dictation, grouped by day and searchable.
+- **Insights, synced.** Words per minute, streak, total words and fixes, combined across your Mac and iPhone through your own iCloud. Only daily counts sync; no text ever leaves your devices.
+- **Stays ready.** After you open the app once, a silent background session keeps the speech model warm so the keyboard can dictate without opening the app. End it any time from the Home screen.
+
+> [!NOTE]
+> The iPhone app is not on the App Store. You build it yourself with Xcode and your own Apple Developer account; see [Build the iPhone app](#build-the-iphone-app).
 
 ## A look around
 
@@ -162,6 +182,7 @@ GPL v3, written in Swift, notarized by Apple, and updated automatically. Read ev
 | **macOS** | 26 or later |
 | **Chip** | Apple Silicon (M1 or newer). Intel Macs aren't supported. |
 | **Permissions** | Microphone, Accessibility, Input Monitoring |
+| **iPhone** | iOS 26 or later; the keyboard needs Allow Full Access for dictation |
 
 ## Installation
 
@@ -238,6 +259,23 @@ In Xcode, choose your own team under **Signing & Capabilities**, then press **Ru
 > [!TIP]
 > To build a signed Release copy or a notarized DMG from the command line, see [BUILDING.md](BUILDING.md). Swift packages built from source live in `Packages/`.
 
+### Build the iPhone app
+
+The iPhone app lives in `iOS/` and uses [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`brew install xcodegen`).
+
+1. In your Apple Developer account, create two App IDs (the app and `<app id>.Keyboard`), one App Group, and one iCloud container. Replace the IDs in `iOS/project.yml`, the `.entitlements` files and `Shared/Core/FFConstants.swift` with yours.
+2. Generate the project and open it:
+
+   ```sh
+   cd iOS
+   xcodegen generate
+   open FreeFlowiOS.xcodeproj
+   ```
+
+3. Choose your team under **Signing & Capabilities** for both targets, then run the **FreeFlow** scheme on your iPhone.
+4. On the phone: open Free Flow once, then **Settings > General > Keyboard > Keyboards > Add New Keyboard > Free Flow**, and turn on **Allow Full Access**. The speech model downloads in the app on first launch.
+5. For synced insights, deploy the schema in `iOS/CloudKit/` to your container (see `iOS/CloudKit/README.md`).
+
 ## Acknowledgments
 
 Free Flow stands on these open-source projects:
@@ -245,6 +283,12 @@ Free Flow stands on these open-source projects:
 **Speech**
 - [whisper.cpp](https://github.com/ggml-org/whisper.cpp): fast on-device Whisper, with the Silero voice activity model
 - [FluidAudio](https://github.com/FluidInference/FluidAudio): Parakeet transcription and the speaker embeddings behind "Only your voice"
+
+**iPhone**
+- [Hex](https://github.com/anomalyco/hex) (MIT): the keyboard's typing engine, autocorrect, swipe and adaptive touch, and its typing data
+- [llama.cpp](https://github.com/ggml-org/llama.cpp) (MIT): runs the S1-mini cleanup model
+- [S1-mini](https://huggingface.co/superwhisper/s1-mini-GGUF) by Superwhisper (Apache 2.0, based on Qwen3-0.6B): optional on-device cleanup
+- [Parakeet](https://huggingface.co/nvidia) by NVIDIA (CC BY 4.0), run through FluidAudio
 
 **App**
 - [Sparkle](https://github.com/sparkle-project/Sparkle): automatic updates

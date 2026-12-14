@@ -48,8 +48,8 @@ enum AppPresentationPolicy {
 class WindowManager: NSObject {
     static let shared = WindowManager()
 
-    private static let mainWindowIdentifier = NSUserInterfaceItemIdentifier("com.jaydenghiyam.parle.mainWindow")
-    // New name so the old 950-wide Parle frame is not restored.
+    private static let mainWindowIdentifier = NSUserInterfaceItemIdentifier("com.jaydenghiyam.FreeFlow.mainWindow")
+    // New name so the old 950-wide frame from earlier builds is not restored.
     private static let mainWindowAutosaveName = NSWindow.FrameAutosaveName("FlowMainWindowFrame")
 
     /// Traffic lights: top-left origin at (16, 19) from the window's top-left, 20 pt pitch.

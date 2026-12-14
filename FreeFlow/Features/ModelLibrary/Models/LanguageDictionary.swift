@@ -57,9 +57,6 @@ enum LanguageDictionary {
         case .whisper:
             return languages(matching: whisperLanguageCodes)
 
-        case .nativeApple:
-            return appleNative
-
         case .fluidAudio:
             let codes = [
                 "bg", "cs", "da", "de", "el", "en", "es", "et", "fi", "fr",
@@ -69,9 +66,6 @@ enum LanguageDictionary {
             var filtered = all.filter { codes.contains($0.key) }
             filtered["auto"] = "Auto-detect"
             return filtered
-
-        default:
-            return all
         }
     }
 
@@ -135,41 +129,6 @@ enum LanguageDictionary {
     private static func languages(matching codes: Set<String>) -> [String: String] {
         all.filter { codes.contains($0.key) }
     }
-
-    // Apple Native Speech languages in BCP-47 format.
-    // Queried from SpeechTranscriber.supportedLocales on macOS 26.4.
-    static let appleNative: [String: String] = [
-        "yue-CN": "Cantonese (China mainland)",
-        "zh-CN": "Chinese (China mainland)",
-        "zh-HK": "Chinese (Hong Kong)",
-        "zh-TW": "Chinese (Taiwan)",
-        "en-AU": "English (Australia)",
-        "en-CA": "English (Canada)",
-        "en-IN": "English (India)",
-        "en-IE": "English (Ireland)",
-        "en-NZ": "English (New Zealand)",
-        "en-SG": "English (Singapore)",
-        "en-ZA": "English (South Africa)",
-        "en-GB": "English (United Kingdom)",
-        "en-US": "English (United States)",
-        "fr-BE": "French (Belgium)",
-        "fr-CA": "French (Canada)",
-        "fr-FR": "French (France)",
-        "fr-CH": "French (Switzerland)",
-        "de-AT": "German (Austria)",
-        "de-DE": "German (Germany)",
-        "de-CH": "German (Switzerland)",
-        "it-IT": "Italian (Italy)",
-        "it-CH": "Italian (Switzerland)",
-        "ja-JP": "Japanese (Japan)",
-        "ko-KR": "Korean (South Korea)",
-        "pt-BR": "Portuguese (Brazil)",
-        "pt-PT": "Portuguese (Portugal)",
-        "es-CL": "Spanish (Chile)",
-        "es-MX": "Spanish (Mexico)",
-        "es-ES": "Spanish (Spain)",
-        "es-US": "Spanish (United States)",
-    ]
 
     static let all: [String: String] = [
         "auto": "Auto-detect",

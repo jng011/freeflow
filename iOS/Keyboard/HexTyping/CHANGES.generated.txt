@@ -1,0 +1,8 @@
+SwipeTyping.swift	The engine it drives is `any SwipeTypingHost` (Free Flow's keys, `HexTypingSupport.swift`) instead of Hex's `FullKeyboardEngine`; the members it reads keep their Hex names.
+SwipeTyping.swift	Caps lock is read from `engine.swipeCapsLock` (Free Flow's shift state) instead of Hex's `ShiftStateMachine`.
+SwipeTyping.swift	`SwipeTrailView` takes its colour from Free Flow (`color`) instead of Hex's `FullKeyboardPalette`; Hex's `color(_:)` palette rule is removed.
+SwipeTyping+NeuralLM.swift	Removed `SwipeNeuralBlend.repairCandidates` (feeds Hex's RetroactiveWordRepair, part of its full keyboard engine).
+KeyboardLanguage.swift	Removed `dictationLanguage(supported:preferred:region:)` (Apple Speech dictation language, unused; Free Flow never uses Apple speech) so `DictationLanguageSwitch` is not needed.
+CzechTyping.swift	Removed the `extension FullKeyboardEngine` (layout typing rules of Hex's full keyboard engine, which Free Flow does not use).
+SmartPunctuation.swift	Removed `extension DocumentProxyTextTarget` (Hex's proxy wrapper, not used).
+SmartPunctuation.swift	Removed the `extension FullKeyboardEngine` (smart quotes inside Hex's full keyboard engine).

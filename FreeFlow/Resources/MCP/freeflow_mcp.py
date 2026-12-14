@@ -844,8 +844,8 @@ TOOLS = [
     },
     {
         "name": "transcribe_file",
-        "description": ("Transcribe an audio or video file and return the text. Uses the app's own engine "
-                        "(the server or this Mac). The file also appears in the app's Files page. Launches "
+        "description": ("Transcribe an audio or video file and return the text. Uses the app's own "
+                        "on-device transcription engine. The file also appears in the app's Files page. Launches "
                         "Free Flow in the background if it is not running. Sends progress notifications when "
                         "a progressToken is provided."),
         "inputSchema": {

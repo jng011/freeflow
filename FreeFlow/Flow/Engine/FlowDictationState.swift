@@ -32,9 +32,6 @@ final class FlowDictationState: ObservableObject {
         if modeBadge != badge { modeBadge = badge }
     }
 
-    /// Set by FlowPillDemo: a synthetic input level instead of the microphone.
-    var demoLevelDB: Float?
-
     /// The engine's recorder, used for the level meter.
     weak var recorder: Recorder?
 
@@ -49,13 +46,12 @@ final class FlowDictationState: ObservableObject {
     private static let micActivePeakDb: Float = -115
     private static let handsFreeGrace: TimeInterval = 2
 
-    private let logger = Logger(subsystem: "com.jaydenghiyam.parle", category: "FlowDictationState")
+    private let logger = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "FlowDictationState")
 
     private init() {}
 
     /// RMS dBFS of the latest meter snapshot; -160 when not recording.
     func currentInputLevelDB() -> Float {
-        if let demoLevelDB { return phase == .listening ? demoLevelDB : -160 }
         guard phase == .listening, let recorder else { return -160 }
         let meter = recorder.audioMeterSnapshot()
         return meter.averagePower <= 0 ? -160 : Float(-60 + 60 * meter.averagePower)
@@ -142,7 +138,7 @@ final class FlowDictationState: ObservableObject {
         }
     }
 
-    /// ParleMicWatch reports pure digital silence (true) or that audio resumed (false).
+    /// FlowMicWatch reports pure digital silence (true) or that audio resumed (false).
     func setMicSilent(_ silent: Bool) {
         guard recordingState == .recording || recordingState == .starting || !silent else { return }
         if micSilent != silent { micSilent = silent }

@@ -28,7 +28,7 @@ enum CustomCommandTemplate: String, CaseIterable, Identifiable {
         switch self {
         case .pasteAndPressTab:
             return """
-                printf "%s" "$PARLE_TRANSCRIPT" | pbcopy
+                printf "%s" "$FLOW_TRANSCRIPT" | pbcopy
                 osascript <<'APPLESCRIPT'
                 tell application "System Events"
                     keystroke "v" using command down
@@ -39,7 +39,7 @@ enum CustomCommandTemplate: String, CaseIterable, Identifiable {
                 """
         case .lowercaseAndPaste:
             return """
-                printf "%s" "$PARLE_TRANSCRIPT" | tr '[:upper:]' '[:lower:]' | pbcopy
+                printf "%s" "$FLOW_TRANSCRIPT" | tr '[:upper:]' '[:lower:]' | pbcopy
                 osascript <<'APPLESCRIPT'
                 tell application "System Events"
                     keystroke "v" using command down
@@ -48,7 +48,7 @@ enum CustomCommandTemplate: String, CaseIterable, Identifiable {
                 """
         case .removeTrailingPeriodAndPaste:
             return """
-                printf "%s" "$PARLE_TRANSCRIPT" | perl -CS -pe 's/(?<!\\.)\\.(\\s*)$/$1/' | pbcopy
+                printf "%s" "$FLOW_TRANSCRIPT" | perl -CS -pe 's/(?<!\\.)\\.(\\s*)$/$1/' | pbcopy
                 osascript <<'APPLESCRIPT'
                 tell application "System Events"
                     keystroke "v" using command down
@@ -57,14 +57,14 @@ enum CustomCommandTemplate: String, CaseIterable, Identifiable {
                 """
         case .appendToJournal:
             return """
-                mkdir -p "$HOME/Documents/Parle Journal"
-                journal="$HOME/Documents/Parle Journal/journal.md"
+                mkdir -p "$HOME/Documents/Free Flow Journal"
+                journal="$HOME/Documents/Free Flow Journal/journal.md"
                 timestamp=$(date "+%Y-%m-%d %H:%M")
-                printf -- "- **%s** %s\\n" "$timestamp" "$PARLE_TRANSCRIPT" >> "$journal"
+                printf -- "- **%s** %s\\n" "$timestamp" "$FLOW_TRANSCRIPT" >> "$journal"
                 """
         case .searchWeb:
             return """
-                query=$(printf "%s" "$PARLE_TRANSCRIPT" | LC_ALL=C od -An -tx1 -v | tr -d ' \\n' | sed 's/../%&/g')
+                query=$(printf "%s" "$FLOW_TRANSCRIPT" | LC_ALL=C od -An -tx1 -v | tr -d ' \\n' | sed 's/../%&/g')
                 open "https://www.google.com/search?q=$query"
                 """
         }

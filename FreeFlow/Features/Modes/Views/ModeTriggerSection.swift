@@ -53,7 +53,7 @@ struct ModeTriggerSection: View {
             HStack(spacing: 4) {
                 Text("Triggers")
                 InfoTip(
-                    "Parle automatically switches to this mode based on the app or website you're using, or when you say a trigger word during recording."
+                    "Free Flow automatically switches to this mode based on the app or website you're using, or when you say a trigger word during recording."
                 )
             }
 

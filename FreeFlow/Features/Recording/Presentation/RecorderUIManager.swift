@@ -70,7 +70,7 @@ class RecorderUIManager: ObservableObject, RecorderPanelPresenting {
     private weak var engine: FreeFlowEngine?
     private var recorder: Recorder?
 
-    private let logger = Logger(subsystem: "com.jaydenghiyam.parle", category: "RecorderUIManager")
+    private let logger = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "RecorderUIManager")
 
     init() {}
 
@@ -226,7 +226,6 @@ class RecorderUIManager: ObservableObject, RecorderPanelPresenting {
                 await dismissRecorderPanel()
             }
         } else {
-            FlowOpenRouterFast.prewarm()
             FlowStartLatency.mark("sound")
             SoundManager.shared.playStartSound()
             FlowDictationState.shared.keyPressedToStart()

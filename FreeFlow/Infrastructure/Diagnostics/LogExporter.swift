@@ -4,8 +4,8 @@ import OSLog
 final class LogExporter {
     static let shared = LogExporter()
 
-    private let logger = Logger(subsystem: "com.jaydenghiyam.parle", category: "LogExporter")
-    private let subsystem = "com.jaydenghiyam.parle"
+    private let logger = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "LogExporter")
+    private let subsystem = "com.jaydenghiyam.FreeFlow"
     private let exportWindow: TimeInterval = 30 * 60
 
     private init() {
@@ -37,7 +37,7 @@ final class LogExporter {
         let dateFormatter = DateFormatter()
         dateFormatter.dateFormat = "yyyy-MM-dd HH:mm:ss.SSS"
 
-        logLines.append("=== Parle Diagnostic Logs ===")
+        logLines.append("=== Free Flow Diagnostic Logs ===")
         logLines.append("Export Date: \(dateFormatter.string(from: exportDate))")
         logLines.append("Subsystem: \(subsystem)")
         logLines.append("Log Window: Last 30 minutes")
@@ -67,7 +67,7 @@ final class LogExporter {
         }
 
         if logCount == 0 {
-            logLines.append("No Parle logs found in the last 30 minutes.")
+            logLines.append("No Free Flow logs found in the last 30 minutes.")
         }
 
         return logLines

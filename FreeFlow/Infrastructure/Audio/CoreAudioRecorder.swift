@@ -54,7 +54,7 @@ final class CoreAudioRecorder: @unchecked Sendable {
 
     // MARK: - Properties
 
-    private let logger = Logger(subsystem: "com.jaydenghiyam.parle", category: "CoreAudioRecorder")
+    private let logger = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "CoreAudioRecorder")
 
     private var audioUnit: AudioUnit?
     private var audioFile: ExtAudioFileRef?
@@ -92,7 +92,7 @@ final class CoreAudioRecorder: @unchecked Sendable {
 
     // Keep the render callback realtime-safe; processing is best-effort under sustained overload.
     private let audioProcessingQueue = DispatchQueue(
-        label: "com.jaydenghiyam.parle.audioProcessing", qos: .userInitiated)
+        label: "com.jaydenghiyam.FreeFlow.audioProcessing", qos: .userInitiated)
     private let audioProcessingQueueKey = DispatchSpecificKey<Void>()
     private let maxFramesPerRender: UInt32 = 4096
     private let inputRingSlotCount = 96
@@ -1126,22 +1126,17 @@ final class CoreAudioRecorder: @unchecked Sendable {
             mElement: kAudioObjectPropertyElementMain
         )
 
-        var propertySize = UInt32(MemoryLayout<CFString>.size)
-        var property = "" as CFString
+        // Core Audio hands back a +1 CFString; read it through an Unmanaged slot instead of pointing at a
+        // Swift-managed CFString variable.
+        var property: Unmanaged<CFString>?
+        var propertySize = UInt32(MemoryLayout<Unmanaged<CFString>?>.size)
 
-        let status = AudioObjectGetPropertyData(
-            deviceID,
-            &address,
-            0,
-            nil,
-            &propertySize,
-            &property
-        )
-
-        if status == noErr {
-            return property as String
+        let status = withUnsafeMutablePointer(to: &property) { pointer in
+            AudioObjectGetPropertyData(deviceID, &address, 0, nil, &propertySize, pointer)
         }
-        return nil
+
+        guard status == noErr, let value = property?.takeRetainedValue() else { return nil }
+        return value as String
     }
 
     private func getTransportType(deviceID: AudioDeviceID) -> String {

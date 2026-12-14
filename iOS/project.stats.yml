@@ -1,0 +1,36 @@
+# STATS agent block (included from project.yml): iCloud stats sync entitlements for the app, and the
+# FreeFlowStatsTests unit tests (no host app; they compile the stats sources directly).
+targets:
+  FreeFlow:
+    entitlements:
+      properties:
+        # CloudKit, private database only (daily stats, never transcripts). Production: the Developer ID Mac app
+        # can only use Production, and both apps must see the same records.
+        com.apple.developer.icloud-container-identifiers: [iCloud.com.app.FreeFlow]
+        com.apple.developer.icloud-services: [CloudKit]
+        com.apple.developer.icloud-container-environment: Production
+  FreeFlowStatsTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: Tests/StatsTests
+      - path: Shared/Core/FFStatsCore.swift
+      - path: Shared/Core/FFStatsStore.swift
+      - path: Shared/Core/FFHistoryStore.swift
+      - path: Shared/Core/FFConstants.swift
+      - path: Shared/Core/FFDarwin.swift
+      - path: Shared/Core/FFTiming.swift
+      - path: App/Sync/FFCloudSync.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.jaydenghiyam.FreeFlow.iOS.StatsTests
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGNING_ALLOWED: NO
+schemes:
+  FreeFlowStatsTests:
+    build:
+      targets:
+        FreeFlowStatsTests: [test]
+    test:
+      config: Debug
+      targets: [FreeFlowStatsTests]

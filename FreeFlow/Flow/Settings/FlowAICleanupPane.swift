@@ -24,7 +24,7 @@ enum FlowCleanupLevel: String, CaseIterable, Identifiable {
 }
 
 /// Turns AI cleanup on or off the same way the Engine page did: through the default mode,
-/// pointed at OpenRouter and the chosen model. ParleCleanupAutoEnabled mirrors the switch.
+/// FlowCleanupAutoEnabled mirrors the switch. Which local model cleans up is FlowCleanupEngine.
 @MainActor
 enum FlowCleanupSwitch {
     static var defaultMode: ModeConfig? {
@@ -41,25 +41,11 @@ enum FlowCleanupSwitch {
             mode.isAIEnhancementEnabled = on
             if on {
                 if mode.selectedPrompt == nil { mode.selectedPrompt = PromptTemplates.defaultPromptId.uuidString }
-                mode.selectedAIProvider = AIProvider.openRouter.rawValue
-                mode.selectedAIModel = aiService.selectedModel(for: .openRouter)
+                let provider = FlowCleanupEngine.current.provider
+                mode.selectedAIProvider = provider.rawValue
+                mode.selectedAIModel = aiService.selectedModel(for: provider)
             }
             ModeManager.shared.updateConfiguration(mode)
-        }
-        NotificationCenter.default.post(name: .AppSettingsDidChange, object: nil)
-    }
-
-    /// Points the global selection and every mode at OpenRouter and `model`.
-    static func apply(model: String, aiService: AIService) {
-        let model = model.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !model.isEmpty else { return }
-        aiService.selectedProvider = .openRouter
-        aiService.selectModel(model, for: .openRouter)
-        for var config in ModeManager.shared.configurations
-        where config.selectedAIProvider != AIProvider.openRouter.rawValue || config.selectedAIModel != model {
-            config.selectedAIProvider = AIProvider.openRouter.rawValue
-            config.selectedAIModel = model
-            ModeManager.shared.updateConfiguration(config)
         }
         NotificationCenter.default.post(name: .AppSettingsDidChange, object: nil)
     }
@@ -83,13 +69,19 @@ struct FlowAICleanupPane: View {
 
     @State private var cleanupOn = false
     @State private var styleRevision = 0
-    @State private var apiKeyInput = ""
-    @State private var keyStatus: KeyStatus = .unknown
-    @State private var modelID = ""
+    @AppStorage(FlowKeys.ollamaUnloadAfter) private var unloadAfter = FlowOllama.smartUnload
+    @State private var engine = FlowCleanupEngine.current
+    @State private var ollamaModel = FlowOllama.model
+    @State private var ollamaURL = FlowOllama.baseURL
+    @State private var ollamaStatus: OllamaStatus = .checking
+    @State private var installed: [FlowOllama.InstalledModel] = []
+    @State private var pullName = ""
+    @State private var pullState: PullState = .idle
+    @State private var testResult: String?
+    @State private var isTesting = false
 
-    enum KeyStatus: Equatable {
-        case unknown, verifying, valid, invalid(String)
-    }
+    enum OllamaStatus: Equatable { case checking, running, notRunning }
+    enum PullState: Equatable { case idle, pulling(String, Double?), failed(String) }
 
     private static let rulesLimit = 1000
 
@@ -142,7 +134,6 @@ struct FlowAICleanupPane: View {
                                     FlowCleanupSwitch.set(newValue, aiService: aiService)
                                 }
                             ))
-                            .disabled(apiKeyInput.isEmpty && !cleanupOn)
                     }
                 }
             }
@@ -247,82 +238,273 @@ struct FlowAICleanupPane: View {
 
     // MARK: Model
 
-    private var modelOptions: [FlowSettingsOption<String>] {
-        var options = AIProvider.openRouter.recommendedModels.map {
-            FlowSettingsOption(value: $0.id, title: $0.name, subtitle: $0.note)
+    private var engineOptions: [FlowSettingsOption<FlowCleanupEngine>] {
+        FlowCleanupEngine.allCases.map { FlowSettingsOption(value: $0, title: $0.title, subtitle: $0.subtitle) }
+    }
+
+    private var installedOptions: [FlowSettingsOption<String>] {
+        var options = installed.map { model in
+            FlowSettingsOption(
+                value: model.name, title: model.name,
+                subtitle: FlowOllama.suggested.first(where: { $0.id == model.name })?.note ?? model.sizeText)
         }
-        let known = Set(options.map(\.value))
-        let catalog = aiService.availableModels(for: .openRouter).filter { !known.contains($0) }
-        options += catalog.map { FlowSettingsOption(value: $0, title: ParleFreeModels.readableName(for: $0), subtitle: $0) }
-        if !modelID.isEmpty, !options.contains(where: { $0.value == modelID }) {
-            options.insert(
-                FlowSettingsOption(value: modelID, title: ParleFreeModels.readableName(for: modelID), subtitle: modelID),
-                at: 0
-            )
+        if !ollamaModel.isEmpty, !options.contains(where: { $0.value == ollamaModel }) {
+            options.insert(FlowSettingsOption(value: ollamaModel, title: ollamaModel, subtitle: "Not downloaded"), at: 0)
         }
         return options
     }
 
     private var modelCard: some View {
-        FlowSettingsSection(title: "Model") {
+        FlowSettingsSection(title: "Model", subtitle: "Both options run on this Mac. Nothing leaves it.") {
             FlowSettingsCard {
-                FlowSettingsRow(title: "Provider") {
-                    Text("OpenRouter")
-                        .flowText(.sm)
-                        .foregroundStyle(FlowColor.foregroundTertiary)
-                        .frame(maxWidth: .infinity, alignment: .trailing)
-                }
-
-                FlowSettingsRow(title: "API key", controlWidth: 320) {
-                    keyStatusText
-                } control: {
-                    HStack(spacing: 8) {
-                        FlowSettingsTextField(placeholder: "sk-or-...", text: $apiKeyInput, isSecure: true) {
-                            saveKey()
-                        }
-                        Button(keyStatus == .verifying ? "Checking..." : "Save") { saveKey() }
-                            .flowSettingsButton(.secondary)
-                            .disabled(apiKeyInput.isEmpty || keyStatus == .verifying)
-                    }
-                }
-
-                FlowSettingsRow(title: "Model", description: "Faster models paste sooner.", controlWidth: 220) {
+                FlowSettingsRow(
+                    title: "Cleanup model",
+                    description: engine == .apple
+                        ? "Apple Intelligence's built-in model."
+                        : "Falls back to Apple on-device if Ollama isn't reachable.",
+                    controlWidth: 240
+                ) {
                     FlowSettingsDropdown(
-                        selection: Binding(
-                            get: { modelID },
-                            set: { newValue in
-                                modelID = newValue
-                                FlowCleanupSwitch.apply(model: newValue, aiService: aiService)
-                            }
-                        ),
-                        options: modelOptions,
-                        width: 220
+                        selection: Binding(get: { engine }, set: { setEngine($0) }),
+                        options: engineOptions,
+                        width: 240
                     )
+                }
+
+                if engine == .ollama {
+                    ollamaRows
                 }
             }
         }
     }
 
     @ViewBuilder
-    private var keyStatusText: some View {
-        switch keyStatus {
-        case .unknown:
-            Text("Your OpenRouter key stays in this Mac's keychain.")
+    private var ollamaRows: some View {
+        FlowSettingsRow(title: "Ollama", controlWidth: 240) {
+            ollamaStatusText
+        } control: {
+            HStack(spacing: 8) {
+                if ollamaStatus == .notRunning {
+                    FlowSettingsActionButton(title: "Open Ollama") { openOllama() }
+                }
+                FlowSettingsActionButton(title: "Refresh") { refreshOllama() }
+            }
+            .frame(maxWidth: .infinity, alignment: .trailing)
+        }
+
+        FlowSettingsRow(
+            title: "Ollama model",
+            description: "Models you've downloaded in Ollama.",
+            controlWidth: 240
+        ) {
+            FlowSettingsDropdown(
+                selection: Binding(
+                    get: { ollamaModel },
+                    set: { newValue in
+                        ollamaModel = newValue
+                        FlowOllama.setModel(newValue)
+                        testResult = nil
+                    }
+                ),
+                options: installedOptions,
+                width: 240,
+                placeholder: "No models yet"
+            )
+        }
+
+        FlowSettingsRow(
+            title: "Free up memory",
+            description: "An idle model uses almost no battery. Smart keeps it ready and gives the memory back when your Mac needs it.",
+            controlWidth: 240
+        ) {
+            FlowSettingsDropdown(
+                selection: Binding(
+                    get: { unloadAfter },
+                    set: { newValue in
+                        unloadAfter = newValue
+                        if newValue == 0 { FlowOllama.unload() }
+                        NotificationCenter.default.post(name: .AppSettingsDidChange, object: nil)
+                    }
+                ),
+                options: FlowOllama.unloadOptions.map { FlowSettingsOption(value: $0.seconds, title: $0.title) },
+                width: 240
+            )
+        }
+
+        FlowSettingsRow(title: "Test speed", controlWidth: 240) {
+            Text(testResult ?? "Cleans a sample sentence and times it.")
                 .flowText(.sm)
                 .foregroundStyle(FlowColor.foregroundTertiary)
-        case .verifying:
-            Text("Checking key...")
-                .flowText(.sm)
-                .foregroundStyle(FlowColor.foregroundTertiary)
-        case .valid:
-            Text("Key works")
-                .flowText(.sm)
-                .foregroundStyle(FlowColor.success)
-        case .invalid(let message):
-            Text(message)
-                .flowText(.sm)
-                .foregroundStyle(FlowColor.destructive)
                 .fixedSize(horizontal: false, vertical: true)
+        } control: {
+            FlowSettingsActionButton(title: isTesting ? "Testing..." : "Run test") { runTest() }
+                .disabled(isTesting || ollamaStatus != .running)
+                .frame(maxWidth: .infinity, alignment: .trailing)
+        }
+
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Download a model")
+                .flowText(.smEmph)
+                .foregroundStyle(FlowColor.foreground)
+            HStack(spacing: 8) {
+                ForEach(FlowOllama.suggested, id: \.id) { item in
+                    FlowSettingsChip(
+                        title: installed.contains(where: { $0.name == item.id }) ? "\(item.name) ✓" : item.name,
+                        isSelected: pullName == item.id
+                    ) { pullName = item.id }
+                }
+            }
+            HStack(spacing: 8) {
+                FlowSettingsTextField(placeholder: "Model tag, e.g. gemma4:e2b-it-qat", text: $pullName) { startPull() }
+                FlowSettingsActionButton(title: isPulling ? "Downloading..." : "Download") { startPull() }
+                    .disabled(isPulling || pullName.trimmingCharacters(in: .whitespaces).isEmpty
+                        || ollamaStatus != .running)
+            }
+            pullStatusText
+            Text(FlowOllama.suggested.first(where: { $0.id == pullName })?.note
+                ?? "Any tag from ollama.com/library works. Smaller models clean up faster.")
+                .flowText(.sm)
+                .foregroundStyle(FlowColor.foregroundTertiary)
+        }
+        .padding(.vertical, 8)
+
+        FlowSettingsRow(
+            title: "Server URL", description: "Where Ollama listens on this Mac (localhost only).", controlWidth: 240
+        ) {
+            FlowSettingsTextField(placeholder: FlowOllama.defaultURL, text: $ollamaURL) {
+                let entered = ollamaURL.trimmingCharacters(in: .whitespacesAndNewlines)
+                if FlowOllama.isLoopback(entered) {
+                    UserDefaults.standard.set(entered, forKey: FlowKeys.ollamaURL)
+                } else {
+                    UserDefaults.standard.removeObject(forKey: FlowKeys.ollamaURL)
+                }
+                ollamaURL = FlowOllama.baseURL
+                refreshOllama()
+            }
+        }
+    }
+
+    private var isPulling: Bool {
+        if case .pulling = pullState { return true }
+        return false
+    }
+
+    @ViewBuilder
+    private var ollamaStatusText: some View {
+        switch ollamaStatus {
+        case .checking:
+            Text("Checking...").flowText(.sm).foregroundStyle(FlowColor.foregroundTertiary)
+        case .running:
+            Text("Running · \(installed.count) model\(installed.count == 1 ? "" : "s")")
+                .flowText(.sm).foregroundStyle(FlowColor.success)
+        case .notRunning:
+            Text("Not running at \(FlowOllama.baseURL)")
+                .flowText(.sm).foregroundStyle(FlowColor.destructive)
+        }
+    }
+
+    @ViewBuilder
+    private var pullStatusText: some View {
+        switch pullState {
+        case .idle:
+            EmptyView()
+        case .pulling(let status, let fraction):
+            HStack(spacing: 8) {
+                if let fraction {
+                    ProgressView(value: fraction).frame(width: 160)
+                    Text("\(Int(fraction * 100))%").flowText(.sm).monospacedDigit()
+                        .foregroundStyle(FlowColor.foregroundTertiary)
+                }
+                Text(status).flowText(.sm).foregroundStyle(FlowColor.foregroundTertiary).lineLimit(1)
+            }
+        case .failed(let message):
+            Text(message).flowText(.sm).foregroundStyle(FlowColor.destructive)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func setEngine(_ newValue: FlowCleanupEngine) {
+        engine = newValue
+        FlowCleanupEngine.current = newValue
+        aiService.selectedProvider = newValue.provider
+        testResult = nil
+        if newValue == .ollama {
+            refreshOllama()
+        } else {
+            FlowOllama.unload()
+            FlowAppleModel.prewarmIfAvailable(systemPrompt: nil)
+        }
+    }
+
+    private func refreshOllama() {
+        ollamaStatus = .checking
+        Task {
+            do {
+                installed = try await FlowOllama.installedModels()
+                ollamaStatus = .running
+                // First run: pick a downloaded model if the default isn't there.
+                if !installed.contains(where: { $0.name == ollamaModel }), let first = installed.first,
+                    UserDefaults.standard.string(forKey: FlowKeys.ollamaModel) == nil
+                {
+                    ollamaModel = first.name
+                    FlowOllama.setModel(first.name)
+                }
+            } catch {
+                installed = []
+                ollamaStatus = .notRunning
+            }
+        }
+    }
+
+    private func openOllama() {
+        if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.electron.ollama") {
+            NSWorkspace.shared.openApplication(at: url, configuration: .init())
+        } else if let url = URL(string: "https://ollama.com/download") {
+            NSWorkspace.shared.open(url)
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3) { refreshOllama() }
+    }
+
+    private func startPull() {
+        let name = pullName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty, !isPulling else { return }
+        pullState = .pulling("Starting...", nil)
+        Task {
+            do {
+                try await FlowOllama.pull(name) { fraction, status in
+                    pullState = .pulling(status, fraction)
+                }
+                pullState = .idle
+                installed = (try? await FlowOllama.installedModels()) ?? installed
+                ollamaModel = name
+                FlowOllama.setModel(name)
+                FlowToastCenter.shared.show("\(name) downloaded")
+            } catch {
+                pullState = .failed(error.localizedDescription)
+            }
+        }
+    }
+
+    private func runTest() {
+        isTesting = true
+        testResult = "Loading model..."
+        let model = ollamaModel
+        Task {
+            defer { isTesting = false }
+            do {
+                let system = "Clean up this dictation: fix punctuation and remove filler words. Return only the text."
+                // Warm-up so the timing reflects a loaded model, like a real dictation.
+                _ = try await FlowOllama.chat(systemPrompt: system, userPrompt: "hi", model: model, timeout: 120)
+                let start = Date()
+                let output = try await FlowOllama.chat(
+                    systemPrompt: system,
+                    userPrompt: "um so I think we should uh meet on friday at like three and then go over the the plan",
+                    model: model, timeout: 60)
+                let elapsed = Date().timeIntervalSince(start)
+                testResult = String(format: "%.2fs · ", elapsed) + output
+            } catch {
+                testResult = error.localizedDescription
+            }
         }
     }
 
@@ -430,42 +612,9 @@ struct FlowAICleanupPane: View {
         cleanupOn = level != .none && FlowCleanupSwitch.isOn
         shortThreshold = min(max(shortThreshold, 1), 20)
         timeoutSeconds = min(max(timeoutSeconds, 5), 60)
-        let selected = aiService.selectedModel(for: .openRouter)
-        modelID = selected.isEmpty ? (AIProvider.openRouter.recommendedModels.first?.id ?? "") : selected
-        apiKeyInput = APIKeyManager.shared.getAPIKey(forProvider: AIProvider.openRouter.rawValue) ?? ""
-        guard !apiKeyInput.isEmpty else {
-            keyStatus = .unknown
-            return
-        }
-        keyStatus = .verifying
-        let key = apiKeyInput
-        let model = modelID
-        Task {
-            let result = await aiService.verifyAPIKey(key, for: .openRouter, model: model.isEmpty ? nil : model)
-            keyStatus = result.isValid ? .valid : .invalid(result.errorMessage ?? "That key didn't work.")
-        }
+        engine = FlowCleanupEngine.current
+        aiService.selectedProvider = engine.provider
+        if engine == .ollama { refreshOllama() }
     }
 
-    private func saveKey() {
-        let key = apiKeyInput.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !key.isEmpty else { return }
-        let model = modelID
-        keyStatus = .verifying
-        Task {
-            let result = await aiService.verifyAPIKey(key, for: .openRouter, model: model)
-            if result.isValid {
-                _ = APIKeyManager.shared.saveAPIKey(key, forProvider: AIProvider.openRouter.rawValue)
-                NotificationCenter.default.post(name: .aiProviderKeyChanged, object: nil)
-                keyStatus = .valid
-                FlowCleanupSwitch.apply(model: model, aiService: aiService)
-                if level != .none && !FlowCleanupSwitch.isOn {
-                    FlowCleanupSwitch.set(true, aiService: aiService)
-                    cleanupOn = true
-                }
-                FlowToastCenter.shared.show("API key saved")
-            } else {
-                keyStatus = .invalid(result.errorMessage ?? "That key didn't work.")
-            }
-        }
-    }
 }

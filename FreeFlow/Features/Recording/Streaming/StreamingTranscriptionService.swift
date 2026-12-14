@@ -116,7 +116,7 @@ private enum StreamingFinalizationWait {
 @MainActor
 class StreamingTranscriptionService {
 
-    private let logger = Logger(subsystem: "com.jaydenghiyam.parle", category: "StreamingTranscriptionService")
+    private let logger = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "StreamingTranscriptionService")
     private var provider: StreamingTranscriptionProvider?
     private var sendTask: Task<Void, Never>?
     private var eventConsumerTask: Task<Void, Never>?
@@ -130,6 +130,21 @@ class StreamingTranscriptionService {
     private var stopStartedAt: Date?
     private var firstPartialLogged = false
     private var firstCommitLogged = false
+
+    // MARK: Live-cleanup during speech
+    //
+    // The streaming ASR confirms words as the user talks (Parakeet's LocalAgreement emits
+    // `.committed` with newly-confirmed text well before the user stops). We hand each confirmed
+    // chunk straight to the live cleaner so cleanup runs *during* speech; at stop only the last
+    // unconfirmed words are left. If nothing engages, the normal full cleanup runs (fail-safe).
+
+    /// Called with each newly-confirmed chunk of transcript during speech.
+    var onStableSegment: ((String) -> Void)?
+    /// All confirmed text handed to the cleaner so far (used at stop to find the still-to-clean tail).
+    private(set) var stableEmittedText = ""
+
+    /// Always true now that confirmed chunks are the stable source (kept for the session's guard).
+    var stabilizationIntact: Bool { true }
 
     init(
         modelContext: ModelContext, fluidAudioService: FluidAudioTranscriptionService? = nil,
@@ -162,6 +177,7 @@ class StreamingTranscriptionService {
         metrics.reset()
         firstPartialLogged = false
         firstCommitLogged = false
+        stableEmittedText = ""
 
         let provider = createProvider(for: model)
         self.provider = provider
@@ -372,6 +388,11 @@ class StreamingTranscriptionService {
                         }
                         if !trimmed.isEmpty {
                             self.committedSegments.append(trimmed)
+                            // Hand the newly-confirmed chunk to the live cleaner (during speech and
+                            // the final commit alike); it cleans ahead so stop has little left to do.
+                            self.stableEmittedText = self.stableEmittedText.isEmpty
+                                ? trimmed : self.stableEmittedText + " " + trimmed
+                            self.onStableSegment?(trimmed)
                         }
                         // Refresh the live preview so it keeps showing the full running transcript
                         // after a commit (instead of resetting to empty until the next partial).

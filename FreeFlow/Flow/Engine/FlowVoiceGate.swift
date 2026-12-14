@@ -45,14 +45,24 @@ enum FlowVoiceSettings {
 actor FlowVoiceModel {
     static let shared = FlowVoiceModel()
     static let embeddingDim = 256
-    private var diarizer: DiarizerManager?
-    private var loading: Task<DiarizerManager?, Never>?
-    private let logger = Logger(subsystem: "com.jaydenghiyam.parle", category: "VoiceGate")
+    /// Carries the manager out of its loading task; it is only ever used inside this actor.
+    private final class DiarizerBox: @unchecked Sendable {
+        let manager: DiarizerManager
+        init(_ manager: DiarizerManager) { self.manager = manager }
+    }
 
-    func load() async -> DiarizerManager? {
+    private var diarizer: DiarizerManager?
+    private var loading: Task<DiarizerBox?, Never>?
+    private let logger = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "VoiceGate")
+
+    /// Loads (once) and warms the voice model; true when it is ready.
+    @discardableResult
+    func load() async -> Bool { await loadManager() != nil }
+
+    private func loadManager() async -> DiarizerManager? {
         if let diarizer { return diarizer }
-        if let loading { return await loading.value }
-        let task = Task<DiarizerManager?, Never> {
+        if let loading { return await loading.value?.manager }
+        let task = Task<DiarizerBox?, Never> {
             do {
                 let started = Date()
                 let manager = DiarizerManager()
@@ -60,14 +70,14 @@ actor FlowVoiceModel {
                 // The first prediction compiles the model (about 3 s); do it now, not mid-dictation.
                 _ = try? manager.extractSpeakerEmbedding(from: [Float](repeating: 0.001, count: 48_000))
                 self.logger.notice("voice model ready in \(Int(Date().timeIntervalSince(started) * 1000), privacy: .public)ms")
-                return manager
+                return DiarizerBox(manager)
             } catch {
                 self.logger.error("voice model failed to load: \(error.localizedDescription, privacy: .public)")
                 return nil
             }
         }
         loading = task
-        let manager = await task.value
+        let manager = await task.value?.manager
         diarizer = manager
         loading = nil
         return manager
@@ -79,7 +89,7 @@ actor FlowVoiceModel {
 
     /// L2-normalized speaker embedding of 16 kHz mono samples.
     func embed(_ samples: [Float]) async -> [Float]? {
-        guard let manager = await load(), let raw = try? manager.extractSpeakerEmbedding(from: samples) else { return nil }
+        guard let manager = await loadManager(), let raw = try? manager.extractSpeakerEmbedding(from: samples) else { return nil }
         return FlowVoiceMath.normalized(raw)
     }
 }
@@ -136,8 +146,8 @@ final class FlowVoiceGate: @unchecked Sendable {
     private static let hop = 24_000  // 1.5 s
     private static let speechDB: Float = -45
 
-    private let queue = DispatchQueue(label: "com.jaydenghiyam.parle.voicegate")
-    private let logger = Logger(subsystem: "com.jaydenghiyam.parle", category: "VoiceGate")
+    private let queue = DispatchQueue(label: "com.jaydenghiyam.FreeFlow.voicegate")
+    private let logger = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "VoiceGate")
     private var samples: [Float] = []
     private var nextWindow = 0
     /// End sample of the last window sent for scoring.

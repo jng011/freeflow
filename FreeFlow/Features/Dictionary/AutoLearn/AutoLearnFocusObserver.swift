@@ -53,7 +53,7 @@ final class AutoLearnFocusObserver: @unchecked Sendable {
                 handler: handler
             )
         }
-        thread.name = "Parle Auto Learn Focus Observer"
+        thread.name = "Free Flow Auto Learn Focus Observer"
         thread.qualityOfService = .utility
         thread.start()
     }

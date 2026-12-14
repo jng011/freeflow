@@ -14,7 +14,7 @@ struct AIEnhancementResult: Sendable {
 
 @MainActor
 class AIEnhancementService: ObservableObject {
-    private let logger = Logger(subsystem: "com.jaydenghiyam.parle", category: "AIEnhancementService")
+    private let logger = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "AIEnhancementService")
 
     @Published var customPrompts: [CustomPrompt] {
         didSet {
@@ -32,8 +32,6 @@ class AIEnhancementService: ObservableObject {
     private var requestTimeout: TimeInterval {
         EnhancementRequestSettings.timeout
     }
-    private let rateLimitInterval: TimeInterval = 1.0
-    private var lastRequestTime: Date?
     private let modelContext: ModelContext
 
     @Published var lastCapturedClipboard: String?
@@ -51,30 +49,13 @@ class AIEnhancementService: ObservableObject {
         } else {
             self.customPrompts = []
         }
-        // Parle's onboarding doesn't create the starter prompts, so make sure the
+        // The onboarding doesn't create the starter prompts, so make sure the
         // built-in ones exist; without them every mode's cleanup is skipped.
         if customPrompts.isEmpty {
             customPrompts = PromptTemplates.seedPrompts
         }
 
         repairModePromptSelections()
-
-        NotificationCenter.default.addObserver(
-            self,
-            selector: #selector(handleAPIKeyChange),
-            name: .aiProviderKeyChanged,
-            object: nil
-        )
-    }
-
-    deinit {
-        NotificationCenter.default.removeObserver(self)
-    }
-
-    @objc private func handleAPIKeyChange() {
-        DispatchQueue.main.async {
-            self.objectWillChange.send()
-        }
     }
 
     func getAIService() -> AIService? {
@@ -86,26 +67,10 @@ class AIEnhancementService: ObservableObject {
 
         guard configuration.prompt != nil else { return false }
 
-        if provider == .appleIntelligence {
-            return ParleAppleModel.isAvailable
+        switch provider {
+        case .appleIntelligence: return FlowAppleModel.isAvailable
+        case .ollama: return true
         }
-
-        if provider == .custom {
-            guard let modelName = configuration.modelName else { return false }
-            return CustomAIProviderManager.shared.requestConfiguration(forModel: modelName) != nil
-        }
-
-        return APIKeyManager.shared.hasAPIKey(forProvider: provider.rawValue)
-    }
-
-    private func waitForRateLimit() async throws {
-        if let lastRequest = lastRequestTime {
-            let timeSinceLastRequest = Date().timeIntervalSince(lastRequest)
-            if timeSinceLastRequest < rateLimitInterval {
-                try await Task.sleep(nanoseconds: UInt64((rateLimitInterval - timeSinceLastRequest) * 1_000_000_000))
-            }
-        }
-        lastRequestTime = Date()
     }
 
     private func getSystemMessage(
@@ -240,10 +205,6 @@ class AIEnhancementService: ObservableObject {
             systemMessage += "\n\n<CONTINUATION>\n<PRECEDING_TEXT> is the already-final text that came right before. Use it only for context (names, sentence flow, capitalization). Clean only <TRANSCRIPT> and output only the cleaned <TRANSCRIPT>, continuing naturally from <PRECEDING_TEXT>. Never repeat or rewrite <PRECEDING_TEXT>.\n</CONTINUATION>"
         }
 
-        if provider != .openRouter, provider != .appleIntelligence {
-            try await waitForRateLimit()
-        }
-
         do {
             let completion = try await aiService.performChatCompletion(
                 provider: provider,
@@ -253,14 +214,6 @@ class AIEnhancementService: ObservableObject {
                 localUserPrompt: formattedText,
                 timeout: requestTimeout
             )
-            if let openRouterCompletion = completion.openRouterCompletion {
-                let routedProvider = openRouterCompletion.provider ?? "unknown"
-                let routingAttempt = openRouterCompletion.metadata?.attempt ?? 0
-                let reasoningTokens = openRouterCompletion.usage?.reasoningTokens ?? 0
-                logger.debug(
-                    "OpenRouter completed requestedModel=\(modelName, privacy: .public) routedProvider=\(routedProvider, privacy: .public) routingAttempt=\(routingAttempt, privacy: .public) reasoningTokens=\(reasoningTokens, privacy: .public)"
-                )
-            }
             let filteredResult = AIEnhancementOutputFilter.filter(
                 completion.text.trimmingCharacters(in: .whitespacesAndNewlines)
             )
@@ -272,34 +225,10 @@ class AIEnhancementService: ObservableObject {
                 systemMessage,
                 formattedText
             )
-        } catch let error as LLMKitError {
-            throw mapLLMKitError(error)
         } catch let error as EnhancementError {
             throw error
         } catch {
             throw EnhancementError.customError(error.localizedDescription)
-        }
-    }
-
-    private func mapLLMKitError(_ error: LLMKitError) -> EnhancementError {
-        switch error {
-        case .missingAPIKey:
-            return .notConfigured
-        case .httpError(let statusCode, let message):
-            if statusCode == 429 { return .rateLimitExceeded }
-            if statusCode == 408 { return .timeout }
-            if (500...599).contains(statusCode) { return .serverError }
-            return .customError("HTTP \(statusCode): \(message)")
-        case .noResultReturned:
-            return .enhancementFailed
-        case .networkError:
-            return .networkError
-        case .timeout:
-            return .timeout
-        case .invalidURL, .decodingError, .encodingError:
-            return .customError(error.localizedDescription)
-        case .unsupportedModel(let model):
-            return .customError("Unsupported model: \(model)")
         }
     }
 
@@ -515,7 +444,7 @@ extension EnhancementError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .notConfigured:
-            return String(localized: "AI provider not configured. Please check your API key.")
+            return String(localized: "AI cleanup isn’t set up. Pick a cleanup engine in Settings, AI cleanup.")
         case .invalidResponse:
             return String(localized: "Invalid response from AI provider.")
         case .enhancementFailed:

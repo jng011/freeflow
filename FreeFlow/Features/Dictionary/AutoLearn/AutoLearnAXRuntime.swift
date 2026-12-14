@@ -12,9 +12,9 @@ final class AutoLearnAXRuntime: @unchecked Sendable {
         let pastedText: String
     }
 
-    private let queue = DispatchQueue(label: "com.jaydenghiyam.parle.auto-learn.accessibility")
+    private let queue = DispatchQueue(label: "com.jaydenghiyam.FreeFlow.auto-learn.accessibility")
     private let logger = Logger(
-        subsystem: "com.jaydenghiyam.parle",
+        subsystem: "com.jaydenghiyam.FreeFlow",
         category: "AutoLearnCapture"
     )
     private let textReader = AutoLearnAXTextReader()

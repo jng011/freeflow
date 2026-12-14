@@ -20,7 +20,7 @@ final class WordReplacementService {
     }
 
     private let logger = Logger(
-        subsystem: "com.jaydenghiyam.parle",
+        subsystem: "com.jaydenghiyam.FreeFlow",
         category: "WordReplacementService"
     )
     private var cachedRecords: [RuleRecord]?

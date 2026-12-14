@@ -110,3 +110,6 @@ Vendor/
 __pycache__/
 *.bak
 scripts/local.env
+
+# Provisioning profiles (fetch with scripts/mac-cloudkit-profile.py)
+scripts/signing/

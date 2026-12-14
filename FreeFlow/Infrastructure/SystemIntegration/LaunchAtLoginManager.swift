@@ -10,7 +10,7 @@ final class LaunchAtLoginManager: ObservableObject {
     @Published private(set) var isEnabled = false
     @Published private(set) var isUpdating = false
 
-    private let logger = Logger(subsystem: "com.jaydenghiyam.parle", category: "LaunchAtLogin")
+    private let logger = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "LaunchAtLogin")
     private var isRefreshing = false
     private var operationGeneration = 0
     private var pendingEnabledState: Bool?

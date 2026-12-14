@@ -25,7 +25,12 @@ enum ShortcutValidationError: Equatable {
 }
 
 enum ShortcutValidator {
-    static func validationError(for shortcut: Shortcut, action: ShortcutAction) -> ShortcutValidationError? {
+    /// `ownBindings`: the action's other bindings the new one must not repeat.
+    static func validationError(
+        for shortcut: Shortcut,
+        action: ShortcutAction,
+        ownBindings: [Shortcut] = []
+    ) -> ShortcutValidationError? {
         if let error = userRecordingShortcutError(for: shortcut, action: action) {
             return error
         }
@@ -40,6 +45,10 @@ enum ShortcutValidator {
 
         if let existingAction = storedActionConflicting(with: shortcut, excluding: action) {
             return .alreadyUsedBy(existingAction.displayName)
+        }
+
+        if ownBindings.contains(where: { $0.conflicts(with: shortcut) }) {
+            return .alreadyUsedBy(action.displayName)
         }
 
         return nil
@@ -84,11 +93,7 @@ enum ShortcutValidator {
         -> ShortcutAction?
     {
         for action in allStoredActions where action != actionToIgnore {
-            guard let existingShortcut = ShortcutStore.shortcut(for: action) else {
-                continue
-            }
-
-            if existingShortcut.conflicts(with: candidate) {
+            if ShortcutStore.bindings(for: action).contains(where: { $0.conflicts(with: candidate) }) {
                 return action
             }
         }
@@ -110,7 +115,7 @@ enum ShortcutValidator {
         var seenActions = Set<ShortcutAction>()
         let actions =
             ShortcutAction.legacyKeyboardShortcutActions
-            + [.commandMode]
+            + ShortcutAction.globalUtilityActions
             + ModeManager.shared.configurations.map { ShortcutAction.mode($0.id) }
 
         return actions.filter { seenActions.insert($0).inserted }

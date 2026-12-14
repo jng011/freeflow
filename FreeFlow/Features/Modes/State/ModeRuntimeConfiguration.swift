@@ -79,12 +79,21 @@ enum ModeRuntimeResolver {
             return .noMode
         }
 
-        // Parle: the engine switch (the server / This Mac) decides the model for
+        // The local model chosen in Settings > Transcription decides the model for
         // every mode. If the engine's model isn't usable yet (e.g. the on-device
-        // Whisper model is still downloading), use Apple Speech meanwhile.
-        let usableKeys = Set(transcriptionModelManager.usableModels.map(\.selectionKey))
-        let engineKey = ParleEngine.shared.transcriptionSelectionKey
-        let modelName = usableKeys.contains(engineKey) ? engineKey : "apple-speech"
+        // Whisper model is still downloading), use a downloaded Parakeet model
+        // meanwhile (never Apple Speech), then any other downloaded model.
+        let usable = transcriptionModelManager.usableModels
+        let usableKeys = Set(usable.map(\.selectionKey))
+        let engineKey = FlowTranscriptionEngine.shared.localModelKey
+        let modelName: String
+        if usableKeys.contains(engineKey) {
+            modelName = engineKey
+        } else if let fallback = usable.first(where: { $0.provider == .fluidAudio }) ?? usable.first {
+            modelName = fallback.selectionKey
+        } else {
+            modelName = engineKey
+        }
 
         guard
             let model = TranscriptionModelRegistry.model(
@@ -156,19 +165,20 @@ enum ModeRuntimeResolver {
         aiService: AIService
     ) -> EnhancementRuntimeConfiguration {
         let mode = mode ?? ModeManager.shared.currentEffectiveConfiguration
-        let provider = resolvedProvider(
-            providerName: mode?.selectedAIProvider,
-            aiService: aiService
-        )
+        // Local-only cleanup: every mode cleans up with the engine picked in Settings > AI cleanup
+        // (Apple on-device or a local Ollama model), ignoring any provider stored on the mode.
+        let provider: AIProvider = FlowCleanupEngine.current.provider
         let prompt = resolvedPrompt(
                 promptId: mode?.selectedPrompt,
                 enhancementService: enhancementService
             )
-        let modelName = resolvedEnhancementModelName(
-            provider: provider,
-            configuredModelName: mode?.selectedAIModel,
-            aiService: aiService
-        )
+        let modelName = provider == .ollama
+            ? FlowOllama.model
+            : resolvedEnhancementModelName(
+                provider: provider,
+                configuredModelName: mode?.selectedAIModel,
+                aiService: aiService
+            )
 
         return EnhancementRuntimeConfiguration(
             mode: mode,
@@ -204,20 +214,6 @@ enum ModeRuntimeResolver {
             ?? enhancementService.allPrompts.first { $0.id == PromptTemplates.defaultPromptId }
     }
 
-    private static func resolvedProvider(
-        providerName: String?,
-        aiService: AIService
-    ) -> AIProvider? {
-        if let providerName {
-            guard let provider = AIProvider(rawValue: providerName) else {
-                return nil
-            }
-            return aiService.connectedProviders.contains(provider) ? provider : nil
-        }
-
-        return aiService.connectedProviders.first
-    }
-
     private static func resolvedEnhancementModelName(
         provider: AIProvider?,
         configuredModelName: String?,
@@ -228,7 +224,7 @@ enum ModeRuntimeResolver {
         let models = aiService.availableModels(for: provider)
         if let configuredModelName,
             !configuredModelName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-            (provider.supportsCustomModelID || models.isEmpty || models.contains(configuredModelName))
+            (models.isEmpty || models.contains(configuredModelName))
         {
             return configuredModelName.trimmingCharacters(in: .whitespacesAndNewlines)
         }

@@ -6,7 +6,7 @@ import os
 class CursorPaster {
     private typealias ClipboardItemSnapshot = [(NSPasteboard.PasteboardType, Data)]
     private typealias ClipboardSnapshot = [ClipboardItemSnapshot]
-    private static let logger = Logger(subsystem: "com.jaydenghiyam.parle", category: "CursorPaster")
+    private static let logger = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "CursorPaster")
 
     enum PasteResult: Equatable {
         case commandPosted
@@ -27,7 +27,7 @@ class CursorPaster {
     private static let minimumClipboardRestoreDelay: TimeInterval = 0.25
     /// Terminals read the clipboard a beat later than other apps.
     private static let terminalRestoreDelay: TimeInterval = 0.5
-    static let pasteByParagraphKey = "ParlePasteByParagraph"
+    static let pasteByParagraphKey = "FlowPasteByParagraph"
 
     static func pasteAtCursor(_ text: String) {
         Task {
@@ -75,7 +75,7 @@ class CursorPaster {
         await wait(prePasteDelay)
         await waitForModifierKeysUp()
         let pasteResult = await postPasteCommand()
-        await FlowStopLatency.finish("pasted")
+        FlowStopLatency.finish("pasted")
 
         var autoLearnGeneration: UInt64?
         if AutoLearnSettings.isEnabled {

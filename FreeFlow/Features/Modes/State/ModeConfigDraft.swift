@@ -104,7 +104,7 @@ struct ModeConfigDraft {
         let availableModels = snapshot.availableModels(for: provider)
         if let selectedAIModel,
             !selectedAIModel.isEmpty,
-            (provider.supportsCustomModelID || availableModels.isEmpty || availableModels.contains(selectedAIModel))
+            (availableModels.isEmpty || availableModels.contains(selectedAIModel))
         {
             return
         }

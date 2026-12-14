@@ -38,7 +38,9 @@ struct InsightsDesktopUsage: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { innerWidth = $0 }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width.rounded() } action: { width in
+            if abs(width - innerWidth) >= 1 { innerWidth = width }
+        }
         .onAppear {
             if reduceMotion { revealed = true } else { DispatchQueue.main.async { revealed = true } }
         }
@@ -48,7 +50,10 @@ struct InsightsDesktopUsage: View {
         let total = max(1, rows.reduce(0) { $0 + $1.words })
         let maxShare = Double(rows.first?.words ?? 1) / Double(total)
         let share = Double(usage.words) / Double(total)
-        let target = max(35, 0.55 * innerWidth * CGFloat(share / max(maxShare, 0.0001)))
+        // Never wider than what is left beside the icon and the label: a bar that pushed the
+        // row past the card would widen the card, which widened the bars again (a layout loop).
+        let room = max(35, innerWidth - 24 - 14 * 2 - Self.labelReserve)
+        let target = min(room, max(35, 0.55 * innerWidth * CGFloat(share / max(maxShare, 0.0001))))
 
         return HStack(spacing: 14) {
             InsightsIcon(Self.iconName(usage.category), fallback: Self.iconFallback(usage.category), size: 24,
@@ -80,6 +85,9 @@ struct InsightsDesktopUsage: View {
         .contentShape(Rectangle())
         .flowHint(Self.level(words: usage.words))
     }
+
+    /// Width kept free for the "8,176 AI prompts" label.
+    private static let labelReserve: CGFloat = 170
 
     static func barColor(index: Int) -> Color {
         switch index {

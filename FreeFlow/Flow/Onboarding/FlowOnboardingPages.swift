@@ -1,4 +1,5 @@
 import AVFoundation
+import Combine
 import AppKit
 import SwiftUI
 
@@ -223,7 +224,7 @@ private struct FlowPrivacyIllustration: View {
             VStack(alignment: .leading, spacing: 12) {
                 row(.mic, "The mic is only on while you hold the shortcut or after you tap it.")
                 row(.keyboard, "Free Flow types into the box you are in, nothing else.")
-                row(.server, "Your audio is only used to turn what you say into text.")
+                row(.laptop, "Your audio is only used to turn what you say into text.")
             }
         }
     }

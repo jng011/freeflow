@@ -9,7 +9,7 @@ enum FlowVoiceProfileState: Equatable {
 }
 
 /// Builds the "Your voice" profile from the owner's own dictations: local counts plus one
-/// OpenRouter request with the owner's key.
+/// request to the local cleanup engine (Apple's on-device model or Ollama). Nothing leaves the Mac.
 @MainActor
 final class FlowVoiceProfileService: ObservableObject {
     static let shared = FlowVoiceProfileService()
@@ -18,10 +18,11 @@ final class FlowVoiceProfileService: ObservableObject {
     @Published private(set) var state: FlowVoiceProfileState = .idle
 
     static let unlockWords = 2000
-    static let noKeyMessage = "Add an OpenRouter key in Settings, AI Cleanup to generate your profile"
+    static let noEngineMessage =
+        "Turn on Apple Intelligence or set up Ollama in Settings, AI cleanup to generate your profile"
     static let noHistoryMessage = "Turn on local data storage to build your Voice Profile"
 
-    private let logger = Logger(subsystem: "com.jaydenghiyam.parle", category: "FlowVoiceProfile")
+    private let logger = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "FlowVoiceProfile")
     private var fileURL: URL { FlowPaths.file("flow-voice-profile.json") }
 
     private init() {
@@ -86,9 +87,9 @@ final class FlowVoiceProfileService: ObservableObject {
         let totalWords = store.summary.totalWords
         guard totalWords >= Self.unlockWords else { return }
 
-        guard let apiKey = APIKeyManager.shared.getAPIKey(forProvider: "openrouter")?
-            .trimmingCharacters(in: .whitespacesAndNewlines), !apiKey.isEmpty else {
-            state = .failed(Self.noKeyMessage)
+        let engine = FlowCleanupEngine.current
+        guard engine == .ollama || FlowAppleModel.isAvailable else {
+            state = .failed(Self.noEngineMessage)
             return
         }
         guard let container = store.modelContainer else {
@@ -100,13 +101,14 @@ final class FlowVoiceProfileService: ObservableObject {
         let records = store.allRecords().filter(\.isCounted)
         let excluded = FlowFilesStore.shared.transcriptionIDs
         let wordCap: Int
-        switch Self.thresholdsReached(totalWords) {
-        case 0, 1: wordCap = 2_000
-        case 2: wordCap = 12_000
+        switch (engine, Self.thresholdsReached(totalWords)) {
+        // Apple's on-device model has a small context window: keep the sample short.
+        case (.apple, _): wordCap = Self.appleWordCap
+        case (_, 0), (_, 1): wordCap = 2_000
+        case (_, 2): wordCap = 12_000
         default: wordCap = 20_000
         }
-        let model = UserDefaults.standard.string(forKey: "OpenRouterSelectedModel")
-            .flatMap { $0.isEmpty ? nil : $0 } ?? "google/gemini-3.5-flash"
+        let model = engine == .ollama ? FlowOllama.model : FlowAppleModel.modelName
 
         let samples = await Task.detached(priority: .userInitiated) {
             Self.collectSamples(container: container, records: records, excluded: excluded)
@@ -120,7 +122,7 @@ final class FlowVoiceProfileService: ObservableObject {
         let prompt = Self.buildUserMessage(samples: samples, wordCap: wordCap, peakTitle: local.peakTimeTitle, peakApp: local.peakApp)
 
         do {
-            let ai = try await Self.requestProfile(apiKey: apiKey, model: model, userMessage: prompt)
+            let ai = try await Self.requestProfile(engine: engine, model: model, userMessage: prompt)
             let newProfile = FlowVoiceProfile(
                 createdAt: Date(),
                 wordsAtGeneration: totalWords,
@@ -337,50 +339,37 @@ final class FlowVoiceProfileService: ObservableObject {
     }
 
     enum GenerationError: LocalizedError {
-        case http(Int, String)
         case badResponse
 
         var errorDescription: String? {
             switch self {
-            case .http(let code, let message):
-                return message.isEmpty ? "OpenRouter returned error \(code)" : "OpenRouter error \(code): \(message)"
             case .badResponse:
                 return "The AI response could not be read. Try again."
             }
         }
     }
 
-    nonisolated static func requestProfile(apiKey: String, model: String, userMessage: String) async throws -> AIFields {
-        guard let url = URL(string: "https://openrouter.ai/api/v1/chat/completions") else { throw GenerationError.badResponse }
-        var request = URLRequest(url: url, timeoutInterval: 60)
-        request.httpMethod = "POST"
-        request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.setValue("Free Flow (local)", forHTTPHeaderField: "X-Title")
-        let body: [String: Any] = [
-            "model": model,
-            "temperature": 0.4,
-            "response_format": ["type": "json_object"],
-            "messages": [
-                ["role": "system", "content": systemPrompt],
-                ["role": "user", "content": userMessage],
-            ],
-        ]
-        request.httpBody = try JSONSerialization.data(withJSONObject: body)
+    /// Words of dictation sent to Apple's on-device model (its context window is about 4k tokens).
+    nonisolated static let appleWordCap = 1_500
 
-        let (data, response) = try await URLSession.shared.data(for: request)
-        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-        let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
-        guard (200..<300).contains(status) else {
-            let message = ((json?["error"] as? [String: Any])?["message"] as? String) ?? ""
-            throw GenerationError.http(status, message)
+    /// Words of dictation that fit Ollama's context below (about 1.4 tokens per word).
+    nonisolated private static let ollamaContextTokens = 32_768
+
+    /// Asks the local cleanup engine for the profile fields. Runs on this Mac only.
+    nonisolated static func requestProfile(
+        engine: FlowCleanupEngine, model: String, userMessage: String
+    ) async throws -> AIFields {
+        let instructions = systemPrompt + " Reply with the JSON object only."
+        let content: String
+        switch engine {
+        case .ollama:
+            content = try await FlowOllama.chat(
+                systemPrompt: instructions, userPrompt: userMessage, model: model, timeout: 180,
+                numCtx: ollamaContextTokens)
+        case .apple:
+            content = try await FlowAppleModel.respond(systemPrompt: instructions, userPrompt: userMessage)
         }
-        guard let choices = json?["choices"] as? [[String: Any]],
-              let message = choices.first?["message"] as? [String: Any],
-              let content = message["content"] as? String,
-              let fields = parseFields(content) else {
-            throw GenerationError.badResponse
-        }
+        guard let fields = parseFields(content) else { throw GenerationError.badResponse }
         return fields
     }
 

@@ -78,7 +78,7 @@ struct FlowSidebar: View {
 
     private var logoRow: some View {
         HStack(spacing: 2) {
-            FlowInviteTapTarget { FlowLogoMark() }
+            FlowLogoMark()
             FlowWordmark()
                 .padding(.leading, 3)
                 .opacity(collapsed ? 0 : 1)

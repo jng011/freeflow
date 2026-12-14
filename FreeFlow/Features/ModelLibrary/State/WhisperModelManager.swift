@@ -112,7 +112,7 @@ class WhisperModelManager: ObservableObject {
     /// TranscriptionModelManager can rebuild allAvailableModels.
     var onModelsChanged: (() -> Void)?
 
-    let logger = Logger(subsystem: "com.jaydenghiyam.parle", category: "WhisperModelManager")
+    let logger = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "WhisperModelManager")
 
     init(modelsDirectory: URL) {
         self.modelsDirectory = modelsDirectory

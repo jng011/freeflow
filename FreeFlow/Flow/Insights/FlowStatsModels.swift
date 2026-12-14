@@ -17,7 +17,7 @@ struct FlowDictationCapture {
     var appName: String?
     var url: String?
     var language: String?
-    var transcriptionSource: String          // "pc" | "mac"
+    var transcriptionSource: String          // "mac" (transcription is always local)
     var stopToTextMs: Int?
     var stopToPasteMs: Int?
     var pasted: Bool

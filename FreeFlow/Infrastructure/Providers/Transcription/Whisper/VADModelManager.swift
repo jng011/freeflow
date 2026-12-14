@@ -3,7 +3,7 @@ import OSLog
 
 class VADModelManager {
     static let shared = VADModelManager()
-    private let logger = Logger(subsystem: "com.jaydenghiyam.parle", category: "ModelManagement")
+    private let logger = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "ModelManagement")
 
     private init() {}
 

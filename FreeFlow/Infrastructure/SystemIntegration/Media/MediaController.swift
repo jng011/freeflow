@@ -128,7 +128,7 @@ final class MediaController: ObservableObject {
         return status == noErr
     }
 
-    /// True when another app (not Parle's own start sound) is playing audio.
+    /// True when another app (not Free Flow's own start sound) is playing audio.
     private func isOutputRunning(deviceID: AudioDeviceID) -> Bool {
         var listAddress = AudioObjectPropertyAddress(
             mSelector: kAudioHardwarePropertyProcessObjectList,

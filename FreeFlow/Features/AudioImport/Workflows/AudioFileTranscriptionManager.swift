@@ -19,7 +19,7 @@ class AudioTranscriptionManager: ObservableObject {
     private var processingTask: Task<Void, Never>?
     private var processingGeneration: UInt64 = 0
     private let audioProcessor = AudioProcessor()
-    private let logger = Logger(subsystem: "com.jaydenghiyam.parle", category: "AudioTranscriptionManager")
+    private let logger = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "AudioTranscriptionManager")
 
     private init() {}
 
@@ -178,11 +178,32 @@ class AudioTranscriptionManager: ObservableObject {
             // Phase: Transcribing
             item.status = .processing(phase: .transcribing)
             let transcriptionStart = Date()
-            var text = try await serviceRegistry.transcribe(
-                audioURL: permanentURL,
-                model: currentModel,
-                context: transcriptionConfiguration.requestContext
-            )
+            // Speaker labels: Parakeet with word timestamps + offline diarization, when the model supports it.
+            var turns: [FlowSpeakerTurn] = []
+            var text: String
+            if FlowFilesSettings.detectSpeakers, currentModel.provider == .fluidAudio,
+                let timed = try await serviceRegistry.fluidAudioTranscriptionService.transcribeWords(
+                    samples: samples, model: currentModel, context: transcriptionConfiguration.requestContext)
+            {
+                text = timed.text
+                do {
+                    try Task.checkCancellation()
+                    let segments = try await FlowSpeakerDiarizer.shared.segments(
+                        samples: samples, speakers: FlowFilesSettings.speakerCount)
+                    let aligned = FlowSpeakerAligner.turns(words: timed.words, segments: segments)
+                    if Set(aligned.map(\.speaker)).count > 1 { turns = aligned }
+                } catch is CancellationError {
+                    throw CancellationError()
+                } catch {
+                    logger.error("Speaker detection failed, keeping plain transcript: \(error, privacy: .public)")
+                }
+            } else {
+                text = try await serviceRegistry.transcribe(
+                    audioURL: permanentURL,
+                    model: currentModel,
+                    context: transcriptionConfiguration.requestContext
+                )
+            }
             let transcriptionDuration = Date().timeIntervalSince(transcriptionStart)
             text = TranscriptionOutputFilter.filter(text)
             text = text.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -190,11 +211,20 @@ class AudioTranscriptionManager: ObservableObject {
             let modeMetadata = transcriptionConfiguration.metadata
             let formattingConfiguration = ModeRuntimeResolver.transcriptionFormattingConfiguration(mode: mode)
 
-            if formattingConfiguration.isTextFormattingEnabled {
-                text = ParagraphFormatter.format(text)
+            var extras = FlowFileExtras()
+            if !turns.isEmpty {
+                for i in turns.indices {
+                    turns[i].text = WordReplacementService.shared.applyReplacements(
+                        to: TranscriptionOutputFilter.filter(turns[i].text), using: modelContext)
+                }
+                extras.turns = turns
+                text = extras.labeledTranscript(cleaned: false)
+            } else {
+                if formattingConfiguration.isTextFormattingEnabled {
+                    text = ParagraphFormatter.format(text)
+                }
+                text = WordReplacementService.shared.applyReplacements(to: text, using: modelContext)
             }
-
-            text = WordReplacementService.shared.applyReplacements(to: text, using: modelContext)
             let cleanedText = text
             try Task.checkCancellation()
 
@@ -220,10 +250,32 @@ class AudioTranscriptionManager: ObservableObject {
             {
                 item.status = .processing(phase: .enhancing)
                 do {
-                    let enhancementResult = try await enhancementService.enhance(
-                        text,
-                        configuration: enhancementConfiguration
-                    )
+                    let enhancementResult: AIEnhancementResult
+                    if extras.hasSpeakers {
+                        // Clean each speaker turn on its own so speakers never get merged.
+                        let cleanupStart = Date()
+                        var sample: AIEnhancementResult?
+                        for i in extras.turns.indices {
+                            try Task.checkCancellation()
+                            let raw = extras.turns[i].text
+                            guard raw.split(whereSeparator: \.isWhitespace).count >= 4 else { continue }
+                            if let result = try? await enhancementService.enhance(raw, configuration: enhancementConfiguration) {
+                                extras.turns[i].cleaned = result.text
+                                if sample == nil { sample = result }
+                            }
+                        }
+                        enhancementResult = AIEnhancementResult(
+                            text: extras.labeledTranscript(cleaned: true),
+                            duration: Date().timeIntervalSince(cleanupStart),
+                            promptName: sample?.promptName,
+                            systemMessage: sample?.systemMessage,
+                            userMessage: sample?.userMessage)
+                    } else {
+                        enhancementResult = try await enhancementService.enhance(
+                            text,
+                            configuration: enhancementConfiguration
+                        )
+                    }
                     transcription = Transcription(
                         text: cleanedText,
                         duration: duration,
@@ -272,6 +324,7 @@ class AudioTranscriptionManager: ObservableObject {
 
             modelContext.insert(transcription)
             try modelContext.save()
+            if extras.hasSpeakers { FlowFileExtrasStore.save(extras, for: transcription.id) }
             // Flow Files listens for this to mark the job finished. Posted before the
             // generic notifications so the transcription id is already known to be a
             // file transcription when history observers react.

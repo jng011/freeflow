@@ -16,7 +16,7 @@ class AudioTranscriptionService: ObservableObject {
 
     private let modelContext: ModelContext
     private let enhancementService: AIEnhancementService?
-    private let logger = Logger(subsystem: "com.jaydenghiyam.parle", category: "AudioTranscriptionService")
+    private let logger = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "AudioTranscriptionService")
     private let serviceRegistry: TranscriptionServiceRegistry
 
     enum TranscriptionError: Error {

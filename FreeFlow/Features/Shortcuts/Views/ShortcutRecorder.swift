@@ -173,6 +173,8 @@ final class ShortcutRecorderModel: ObservableObject {
     private var localMonitor: Any?
     private var onCapture: ((Shortcut) -> Void)?
     private var activeAction: ShortcutAction?
+    /// nil replaces all of the action's bindings; an index replaces that binding (past the end adds one).
+    private var bindingIndex: Int?
     private var pendingModifierShortcut: Shortcut?
     private var peakModifierFlags: NSEvent.ModifierFlags = []
 
@@ -180,10 +182,11 @@ final class ShortcutRecorderModel: ObservableObject {
         removeRecordingMonitor()
     }
 
-    func start(action: ShortcutAction, onCapture: @escaping (Shortcut) -> Void) {
+    func start(action: ShortcutAction, bindingIndex: Int? = nil, onCapture: @escaping (Shortcut) -> Void) {
         cancel()
 
         activeAction = action
+        self.bindingIndex = bindingIndex
         self.onCapture = onCapture
         isRecording = true
         previewShortcut = nil
@@ -211,7 +214,12 @@ final class ShortcutRecorderModel: ObservableObject {
             return
         }
 
-        if let validationError = ShortcutValidator.validationError(for: shortcut, action: activeAction) {
+        let ownBindings = bindingIndex.map { index in
+            ShortcutStore.bindings(for: activeAction).enumerated().filter { $0.offset != index }.map(\.element)
+        } ?? []
+        if let validationError = ShortcutValidator.validationError(
+            for: shortcut, action: activeAction, ownBindings: ownBindings)
+        {
             cancel()
             let title = validationError.notificationTitle(for: shortcut)
             if let errorHandler {
@@ -223,10 +231,15 @@ final class ShortcutRecorderModel: ObservableObject {
         }
 
         let capture = onCapture
+        let bindingIndex = bindingIndex
         removeRecordingMonitor()
         resetRecordingState()
 
-        ShortcutStore.setShortcut(shortcut, for: activeAction)
+        if let bindingIndex {
+            ShortcutStore.setShortcut(shortcut, at: bindingIndex, for: activeAction)
+        } else {
+            ShortcutStore.setShortcut(shortcut, for: activeAction)
+        }
         capture?(shortcut)
     }
 
@@ -235,6 +248,7 @@ final class ShortcutRecorderModel: ObservableObject {
         previewShortcut = nil
         onCapture = nil
         activeAction = nil
+        bindingIndex = nil
         pendingModifierShortcut = nil
         peakModifierFlags = []
     }

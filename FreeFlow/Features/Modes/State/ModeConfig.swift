@@ -33,6 +33,28 @@ struct ModeCustomCommand: Codable, Equatable {
         self.command = command
     }
 
+    private enum CodingKeys: String, CodingKey {
+        case command
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        command = Self.migratingTranscriptVariable(try container.decode(String.self, forKey: .command))
+    }
+
+    /// Commands saved from older templates read the transcript from a variable with the
+    /// app's earlier name (`$<OLDNAME>_TRANSCRIPT`), which is no longer exported. Point
+    /// them at `$FLOW_TRANSCRIPT` so they keep receiving the text.
+    private static let legacyTranscriptVariable = try? NSRegularExpression(
+        pattern: #"\$(\{?)(?!FLOW_TRANSCRIPT\b|FREEFLOW_TRANSCRIPT\b)[A-Z][A-Z0-9]*_TRANSCRIPT\b"#
+    )
+
+    static func migratingTranscriptVariable(_ command: String) -> String {
+        guard let regex = legacyTranscriptVariable else { return command }
+        let range = NSRange(command.startIndex..., in: command)
+        return regex.stringByReplacingMatches(in: command, range: range, withTemplate: "\\$$1FLOW_TRANSCRIPT")
+    }
+
     var trimmedCommand: String? {
         let trimmed = command.trimmingCharacters(in: .whitespacesAndNewlines)
         return trimmed.isEmpty ? nil : trimmed

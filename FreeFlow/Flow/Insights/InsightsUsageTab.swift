@@ -14,6 +14,7 @@ struct InsightsUsageTab: View {
                     if let error = store.loadError {
                         errorBanner(error)
                     }
+                    InsightsAllDevicesRow()
                     InsightsSpanRow(spans: [1, 1, 2]) {
                         InsightsWPMTile(summary: summary).insightsTile()
                         InsightsFixesTile(summary: summary).insightsTile()

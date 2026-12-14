@@ -192,19 +192,19 @@ class RecordingShortcutManager: ObservableObject {
     }
 
     private func refreshShortcutMonitor() {
-        let primaryShortcut = primaryRecordingShortcut == .custom ? ShortcutStore.shortcut(for: .primaryRecording) : nil
-        let secondaryShortcut =
-            secondaryRecordingShortcut == .custom ? ShortcutStore.shortcut(for: .secondaryRecording) : nil
+        let primaryShortcuts = primaryRecordingShortcut == .custom ? ShortcutStore.bindings(for: .primaryRecording) : []
+        let secondaryShortcuts =
+            secondaryRecordingShortcut == .custom ? ShortcutStore.bindings(for: .secondaryRecording) : []
         var shortcuts = ShortcutStore.shortcuts(for: ShortcutAction.globalUtilityActions)
         var interruptibleRecordingActions = Set<ShortcutAction>()
 
-        if let primaryShortcut {
-            shortcuts[.primaryRecording] = primaryShortcut
+        if !primaryShortcuts.isEmpty {
+            shortcuts[.primaryRecording] = primaryShortcuts
             interruptibleRecordingActions.insert(.primaryRecording)
         }
 
-        if let secondaryShortcut {
-            shortcuts[.secondaryRecording] = secondaryShortcut
+        if !secondaryShortcuts.isEmpty {
+            shortcuts[.secondaryRecording] = secondaryShortcuts
             interruptibleRecordingActions.insert(.secondaryRecording)
         }
 
@@ -235,7 +235,7 @@ class RecordingShortcutManager: ObservableObject {
                 }
             },
             onShortcutUp: { [weak self] action, eventTime in
-                MainActor.assumeIsolated {
+                _ = MainActor.assumeIsolated {
                     Task { @MainActor in
                         guard let self else { return }
                         if let mode = self.recordingMode(for: action) {
@@ -251,7 +251,7 @@ class RecordingShortcutManager: ObservableObject {
                 }
             },
             onShortcutInterrupted: { [weak self] action, _ in
-                MainActor.assumeIsolated {
+                _ = MainActor.assumeIsolated {
                     Task { @MainActor in
                         guard let self, self.recordingMode(for: action) != nil else { return }
                         await self.shortcutModeHandler.handleInterruption(action: action)
@@ -359,7 +359,7 @@ private final class RecordingShortcutModeSource {
 
 @MainActor
 final class RecordingShortcutModeHandler {
-    private let tapLog = Logger(subsystem: "com.jaydenghiyam.parle", category: "ShortcutTap")
+    private let tapLog = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "ShortcutTap")
     private let canHandleShortcutAction: @MainActor () -> Bool
     private let isRecorderVisible: @MainActor () -> Bool
     private let recordingState: @MainActor () -> RecordingState

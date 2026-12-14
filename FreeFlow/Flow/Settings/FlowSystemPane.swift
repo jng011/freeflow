@@ -7,9 +7,9 @@ struct FlowSystemPane: View {
     @ObservedObject private var launchAtLogin = LaunchAtLoginManager.shared
     @ObservedObject private var mediaController = MediaController.shared
     @ObservedObject private var playbackController = PlaybackController.shared
-    @ObservedObject private var engine = ParleEngine.shared
 
     @AppStorage(FlowKeys.showBarAlways) private var showBarAlways = true
+    @AppStorage(FlowKeys.showOnlyWhileDictating) private var showOnlyWhileDictating = false
     @AppStorage(FlowKeys.barSnoozeUntil) private var barSnoozeUntil = 0.0
     @AppStorage(FlowKeys.notifySuggestions) private var notifySuggestions = true
     @AppStorage(FlowKeys.notifyMilestones) private var notifyMilestones = true
@@ -24,9 +24,6 @@ struct FlowSystemPane: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
-            if engine.isUsingPC && engine.pcStatus == .offline {
-                offlineBanner
-            }
             appSettings
             sound
             notifications
@@ -39,26 +36,6 @@ struct FlowSystemPane: View {
             now = Date()
             launchAtLogin.refresh()
         }
-    }
-
-    // MARK: Banner
-
-    private var offlineBanner: some View {
-        HStack(spacing: 12) {
-            FlowSettingsIcon(name: "circle-alert", size: 18, stroke: 1.75, color: FlowColor.warning, fallback: "exclamationmark.circle")
-            Text("The server isn't reachable. Free Flow is using this Mac for now.")
-                .flowText(.smEmph)
-                .foregroundStyle(FlowColor.foreground)
-            Spacer(minLength: 8)
-            Button("Check now") { engine.checkPCNow() }
-                .flowSettingsButton(.secondary, size: .sm)
-        }
-        .padding(16)
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(FlowColor.backgroundTertiary))
-        .overlay(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(FlowColor.warning, lineWidth: 1)
-        )
     }
 
     // MARK: App settings
@@ -92,6 +69,16 @@ struct FlowSystemPane: View {
                     }
                 } control: {
                     FlowSettingsSwitch(isOn: settingBinding($showBarAlways) {
+                        FlowBarController.shared.refreshVisibility()
+                    })
+                }
+
+                FlowSettingsRow(title: "Only show while dictating") {
+                    Text("The pill stays hidden until you start a dictation, then disappears when you finish.")
+                        .flowText(.sm)
+                        .foregroundStyle(FlowColor.foregroundTertiary)
+                } control: {
+                    FlowSettingsSwitch(isOn: settingBinding($showOnlyWhileDictating) {
                         FlowBarController.shared.refreshVisibility()
                     })
                 }

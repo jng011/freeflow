@@ -56,6 +56,11 @@ enum BackupImporter {
                 }
             }
 
+            for (idString, bindings) in backup.modeShortcutBindings ?? [:] {
+                guard let id = UUID(uuidString: idString), importedModeIds.contains(id) else { continue }
+                ShortcutStore.setShortcuts(bindings.map(\.shortcut), for: .mode(id))
+            }
+
             modeManager.saveConfigurations()
             shouldRepairModePromptSelections = true
 
@@ -70,10 +75,6 @@ enum BackupImporter {
 
         if shouldRepairModePromptSelections {
             enhancementService.repairModePromptSelections()
-        }
-
-        if categories.contains(.customModels) {
-            importCustomModels(backup.customCloudModels, transcriptionModelManager: transcriptionModelManager)
         }
     }
 
@@ -112,6 +113,19 @@ enum BackupImporter {
         }
         if let dictionaryShortcut = general.quickAddToDictionaryShortcut {
             ShortcutStore.setShortcut(dictionaryShortcut.shortcut, for: .quickAddToDictionary)
+        }
+        // Newer backups carry every binding; older ones only the single fields above.
+        if let shortcutBindings = general.shortcutBindings {
+            for action in GeneralBackup.bindingActions {
+                guard let bindings = shortcutBindings[action.storageName], !bindings.isEmpty else { continue }
+                ShortcutStore.setShortcuts(bindings.map(\.shortcut), for: action)
+            }
+            if shortcutBindings[ShortcutAction.primaryRecording.storageName] != nil {
+                recordingShortcutManager.primaryRecordingShortcut = .custom
+            }
+            if shortcutBindings[ShortcutAction.secondaryRecording.storageName] != nil {
+                recordingShortcutManager.secondaryRecordingShortcut = .custom
+            }
         }
 
         if let shortcutRawValue = general.primaryRecordingShortcutRawValue,
@@ -263,20 +277,5 @@ enum BackupImporter {
         }
     }
 
-    @MainActor
-    private static func importCustomModels(
-        _ models: [CustomModelBackup]?, transcriptionModelManager: TranscriptionModelManager
-    ) {
-        guard let models else {
-            print("No custom models found in the imported file.")
-            return
-        }
-
-        let customModelManager = CustomCloudModelManager.shared
-        customModelManager.customModels = models.map { $0.makeModel() }
-        customModelManager.saveCustomModels()
-        transcriptionModelManager.refreshAllAvailableModels()
-        print("Successfully imported \(models.count) custom model definitions.")
-    }
 
 }

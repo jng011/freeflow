@@ -206,7 +206,6 @@ final class ModeFormWarmupStore: ObservableObject {
 
         let notificationNames: [Notification.Name] = [
             .AppSettingsDidChange,
-            .aiProviderKeyChanged,
         ]
 
         notificationObservers = notificationNames.map { name in

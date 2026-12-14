@@ -153,7 +153,7 @@ class FreeFlowEngine: NSObject, ObservableObject {
     let assistantChat: AssistantChatService?
     private let pipeline: TranscriptionPipeline
 
-    let logger = Logger(subsystem: "com.jaydenghiyam.parle", category: "FreeFlowEngine")
+    let logger = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "FreeFlowEngine")
 
     init(
         modelContext: ModelContext,
@@ -230,12 +230,11 @@ class FreeFlowEngine: NSObject, ObservableObject {
             // the mic buffer (~11 ms) and a word trailing past the key; 250 ms was just a wait.
             FlowStopLatency.stopped()
             let tailStarted = Date()
-            ParleCaret.prefetch()
+            FlowCaret.prefetch()
             let tailLeft = 0.12 - Date().timeIntervalSince(tailStarted)
             if tailLeft > 0 { try? await Task.sleep(for: .seconds(tailLeft)) }
             await recorder.stopRecording()
             FlowStopLatency.mark("micStopped")
-            if !shouldCancelRecording { (currentSession as? ParlePCStreamingSession)?.beginFinish() }
 
             if let recordedFile {
                 if !shouldCancelRecording {
@@ -346,7 +345,13 @@ class FreeFlowEngine: NSObject, ObservableObject {
 
                             self.recordingState = .recording
                             self.startDurationLimit(for: startID)
-                            ParleEngine.shared.beginDictationAccessCheck()
+                            // Warm the on-device cleanup model now, while the user is still speaking,
+                            // so on-device cleanup is ready the moment they stop (no ~4s cold start).
+                            if FlowCleanupEngine.current == .ollama {
+                                FlowOllama.prewarm()
+                            } else {
+                                FlowAppleModel.prewarmIfAvailable(systemPrompt: nil)
+                            }
 
                             // Only retire the previous paste session once recording
                             // has actually started. Preflight/permission failures
@@ -409,8 +414,9 @@ class FreeFlowEngine: NSObject, ObservableObject {
                                 )
                                 self.currentSession = session
                                 self.currentSessionTranscriptionConfiguration = transcriptionConfiguration
-                                // the server: clean up while the person talks (only when cleanup is on).
-                                if let pcSession = session as? ParlePCStreamingSession,
+                                // Clean up while the person talks (only when cleanup is on), for
+                                // sessions that stream on this Mac.
+                                if let liveSession = session as? LiveCleanupProviding,
                                     let enhancementService = self.enhancementService,
                                     let aiService = enhancementService.getAIService()
                                 {
@@ -422,7 +428,7 @@ class FreeFlowEngine: NSObject, ObservableObject {
                                         !CommandModeController.shared.hasActiveCommand,
                                         FlowCleanupPolicy.isCleanupEnabled
                                     {
-                                        pcSession.liveCleaner = { [weak enhancementService] text, preceding in
+                                        liveSession.liveCleaner = { [weak enhancementService] text, preceding in
                                             guard let enhancementService else { throw CancellationError() }
                                             return try await enhancementService.enhance(
                                                 text, configuration: enhancement, precedingText: preceding

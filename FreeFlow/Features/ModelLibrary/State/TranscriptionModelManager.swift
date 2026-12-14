@@ -9,9 +9,9 @@ class TranscriptionModelManager: ObservableObject {
 
     private weak var whisperModelManager: WhisperModelManager?
     private weak var fluidAudioModelManager: FluidAudioModelManager?
-    private var parleEngineObserver: NSObjectProtocol?
+    private var transcriptionEngineObserver: NSObjectProtocol?
 
-    private let logger = Logger(subsystem: "com.jaydenghiyam.parle", category: "TranscriptionModelManager")
+    private let logger = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "TranscriptionModelManager")
 
     init(whisperModelManager: WhisperModelManager, fluidAudioModelManager: FluidAudioModelManager) {
         self.whisperModelManager = whisperModelManager
@@ -33,9 +33,9 @@ class TranscriptionModelManager: ObservableObject {
             self?.refreshAllAvailableModels()
         }
 
-        // Parle: a pass being installed/removed adds or removes the server.
-        parleEngineObserver = NotificationCenter.default.addObserver(
-            forName: .parleEngineDidChange, object: nil, queue: .main
+        // Refresh when the local model choice changes.
+        transcriptionEngineObserver = NotificationCenter.default.addObserver(
+            forName: .flowTranscriptionEngineDidChange, object: nil, queue: .main
         ) { [weak self] _ in
             MainActor.assumeIsolated { self?.refreshAllAvailableModels() }
         }
@@ -51,21 +51,12 @@ class TranscriptionModelManager: ObservableObject {
                 return whisperModelManager?.availableModels.contains { $0.name == model.name } ?? false
             case .fluidAudio:
                 return fluidAudioModelManager?.isFluidAudioModelDownloaded(named: model.name) ?? false
-            case .nativeApple:
-                if #available(macOS 26, *) { return true } else { return false }
-            case .custom:
-                return true
             }
         }
     }
 
     func isAvailableOnCurrentOS(_ model: any TranscriptionModel) -> Bool {
-        switch model.provider {
-        case .nativeApple:
-            if #available(macOS 26, *) { return true } else { return false }
-        default:
-            return true
-        }
+        true
     }
 
     // MARK: - Model loading from UserDefaults
@@ -134,7 +125,7 @@ class TranscriptionModelManager: ObservableObject {
         }
 
         allAvailableModels = models
-        ParleLocalAutoSelect.modelsChanged(downloaded: Set(usableModels.map(\.name)))
+        FlowLocalModelAutoSelect.modelsChanged(downloaded: Set(usableModels.map(\.name)))
 
         if let currentSelection,
             let updatedModel = TranscriptionModelRegistry.model(forSelectionKey: currentSelection, in: allAvailableModels)

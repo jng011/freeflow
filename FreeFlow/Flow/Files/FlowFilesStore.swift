@@ -103,7 +103,7 @@ final class FlowFilesStore: ObservableObject {
     private var tickTimer: Timer?
     private var finishedObserver: NSObjectProtocol?
     private let ioQueue = DispatchQueue(label: "com.jaydenghiyam.FreeFlow.files-io", qos: .utility)
-    private let logger = Logger(subsystem: "com.jaydenghiyam.parle", category: "FlowFilesStore")
+    private let logger = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "FlowFilesStore")
 
     private var manager: AudioTranscriptionManager { AudioTranscriptionManager.shared }
 
@@ -461,6 +461,7 @@ final class FlowFilesStore: ObservableObject {
 
         saveJobs()
         updateTimer()
+        if jobs[index].isCompleted { FlowFileNotes.shared.fileFinished(jobs[index]) }
     }
 
     private func finishExternal(jobID: UUID, result: Result<FlowFileResult, Error>) {
@@ -497,7 +498,6 @@ final class FlowFilesStore: ObservableObject {
     }
 
     private func tick() {
-        let usingPC = ParleEngine.shared.isUsingPC
         let now = Date()
         var statusChanged = false
 
@@ -527,8 +527,7 @@ final class FlowFilesStore: ObservableObject {
             let estimate = FlowFileProgressEstimator.progress(
                 phase: phase,
                 elapsed: elapsed,
-                audioDuration: item.audioDuration,
-                usingPC: usingPC
+                audioDuration: item.audioDuration
             )
             // Never move backwards.
             let value = max(progress[jobID] ?? 0, estimate)
@@ -623,7 +622,7 @@ final class FlowFilesStore: ObservableObject {
             do {
                 try data.write(to: url, options: .atomic)
             } catch {
-                Logger(subsystem: "com.jaydenghiyam.parle", category: "FlowFilesStore")
+                Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "FlowFilesStore")
                     .error("Could not save Files jobs: \(error.localizedDescription, privacy: .public)")
             }
         }

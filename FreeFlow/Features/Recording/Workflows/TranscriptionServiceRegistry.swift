@@ -8,17 +8,13 @@ class TranscriptionServiceRegistry {
     private weak var modelProvider: (any WhisperModelProvider)?
     private let modelsDirectory: URL
     private let modelContext: ModelContext
-    private let logger = Logger(subsystem: "com.jaydenghiyam.parle", category: "TranscriptionServiceRegistry")
+    private let logger = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "TranscriptionServiceRegistry")
 
     private(set) lazy var localTranscriptionService = WhisperTranscriptionService(
         modelsDirectory: modelsDirectory,
         modelProvider: modelProvider
     )
-    private(set) lazy var cloudTranscriptionService = CloudTranscriptionService(modelContext: modelContext)
-    private(set) lazy var nativeAppleTranscriptionService = NativeAppleTranscriptionService()
     private(set) lazy var fluidAudioTranscriptionService = FluidAudioTranscriptionService()
-    private(set) lazy var parlePCTranscriptionService = ParlePCTranscriptionService(
-        fallback: nativeAppleTranscriptionService)
 
     init(modelProvider: any WhisperModelProvider, modelsDirectory: URL, modelContext: ModelContext) {
         self.modelProvider = modelProvider
@@ -32,17 +28,12 @@ class TranscriptionServiceRegistry {
             return localTranscriptionService
         case .fluidAudio:
             return fluidAudioTranscriptionService
-        case .nativeApple:
-            return nativeAppleTranscriptionService
-        case .custom:
-            return cloudTranscriptionService
         }
     }
 
-    /// Service for a specific model; the server gets its own signed client.
+    /// Service for a specific model.
     func service(for model: any TranscriptionModel) -> TranscriptionService {
-        if ParlePC.isPCModel(model) { return parlePCTranscriptionService }
-        return service(for: model.provider)
+        service(for: model.provider)
     }
 
     func transcribe(
@@ -61,12 +52,6 @@ class TranscriptionServiceRegistry {
     ) -> TranscriptionSession {
         let model = configuration.model
 
-        // the server always streams while you talk; the session falls back to
-        // uploading the finished recording on its own.
-        if ParlePC.isPCModel(model) {
-            return ParlePCStreamingSession(fileService: service(for: model))
-        }
-
         if shouldUseRealtimeTranscription(for: configuration) {
             let streamingService = StreamingTranscriptionService(
                 modelContext: modelContext,
@@ -82,7 +67,7 @@ class TranscriptionServiceRegistry {
 
     /// Whether the resolved transcription configuration should use real-time transcription.
     func shouldUseRealtimeTranscription(for configuration: TranscriptionRuntimeConfiguration) -> Bool {
-        configuration.isRealtimeEnabled || ParlePC.isPCModel(configuration.model)
+        configuration.isRealtimeEnabled
     }
 
     func cleanup() async {

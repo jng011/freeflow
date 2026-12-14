@@ -5,18 +5,39 @@ struct FlowGeneralPane: View {
     @ObservedObject private var audioDeviceManager = AudioDeviceManager.shared
     @AppStorage(AppLanguagePreference.userDefaultsKey) private var appLanguage = AppLanguagePreference.systemValue
     @AppStorage(FlowLegacyKeys.selectedLanguage) private var selectedLanguage = "en"
+    @AppStorage(FlowLegacyKeys.displayName) private var displayName = ""
+    @State private var nameDraft = ""
     @State private var shortcutRevision = 0
     @State private var languageRevision = 0
+
+    private static let nameLimit = 32
 
     var body: some View {
         VStack(alignment: .leading, spacing: 32) {
             generalCard
             FlowVoiceSettingsCard()
         }
+        .onAppear { nameDraft = displayName }
     }
 
     private var generalCard: some View {
         FlowSettingsCard {
+            FlowSettingsRow(title: "Name", description: "Used for your greeting.", controlWidth: 260) {
+                HStack(spacing: 8) {
+                    FlowSettingsTextField(
+                        placeholder: "Your name",
+                        text: Binding(
+                            get: { nameDraft },
+                            set: { nameDraft = String($0.prefix(Self.nameLimit)) }
+                        ),
+                        onSubmit: saveName
+                    )
+                    Button("Save", action: saveName)
+                        .flowSettingsButton(.secondary)
+                        .disabled(nameDraft.trimmingCharacters(in: .whitespacesAndNewlines) == displayName)
+                }
+            }
+
             FlowSettingsRow(title: "Shortcuts", anchor: FlowSettingsDialog.shortcuts.rowAnchor) {
                 shortcutDescription
             } control: {
@@ -67,6 +88,14 @@ struct FlowGeneralPane: View {
         .onReceive(NotificationCenter.default.publisher(for: .languageDidChange)) { _ in
             languageRevision += 1
         }
+    }
+
+    private func saveName() {
+        let trimmed = String(nameDraft.trimmingCharacters(in: .whitespacesAndNewlines).prefix(Self.nameLimit))
+        nameDraft = trimmed
+        displayName = trimmed
+        NotificationCenter.default.post(name: .AppSettingsDidChange, object: nil)
+        FlowToastCenter.shared.show("Name saved", style: .success)
     }
 
     private var languageSummary: String {

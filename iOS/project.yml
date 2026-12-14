@@ -1,0 +1,124 @@
+name: FreeFlowiOS
+# STATS agent: iCloud entitlements + stats unit tests live in their own file.
+include:
+  - project.stats.yml
+options:
+  bundleIdPrefix: com.jaydenghiyam
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    DEVELOPMENT_TEAM: ""
+    CODE_SIGN_STYLE: Automatic
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: minimal
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    TARGETED_DEVICE_FAMILY: "1"
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+packages:
+  FluidAudio:
+    url: https://github.com/FluidInference/FluidAudio
+    revision: 762baf6733ca0f0dbeb1ce335363fc75066bd2c9  # same commit the Mac app resolves (tag 0.3.7 does not exist)
+targets:
+  FreeFlow:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+      - path: Shared
+      # TYPING: Settings > Keyboard reads and resets the keyboard's typing switches (App Group).
+      - path: Keyboard/KBTypingSettings.swift
+    dependencies:
+      - target: FreeFlowKeyboard
+        embed: true
+      - package: FluidAudio
+      # --- CLEANUP: llama.cpp b13190, CPU only (GGML_METAL=OFF), app target only. See Vendor/llama.cpp/README.md.
+      - framework: Vendor/llama.cpp/llama.xcframework
+        embed: true
+        codeSign: true
+      # --- end CLEANUP
+    entitlements:
+      path: App/FreeFlow.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.jaydenghiyam.FreeFlow]
+        com.apple.developer.kernel.increased-memory-limit: true
+        com.apple.developer.kernel.extended-virtual-addressing: true
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Free Flow
+        UILaunchScreen: {}
+        UIBackgroundModes: [audio]
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        NSMicrophoneUsageDescription: Free Flow listens only while you dictate. Audio never leaves your iPhone.
+        CFBundleURLTypes:
+          - CFBundleURLName: com.jaydenghiyam.FreeFlow.iOS
+            CFBundleURLSchemes: [freeflow]
+        UIAppFonts:
+          - Figtree-Variable.ttf
+          - Figtree-Italic-Variable.ttf
+          - EBGaramond-Variable.ttf
+          - EBGaramond-Italic-Variable.ttf
+          - GoogleSansCode-Variable.ttf
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.jaydenghiyam.FreeFlow.iOS
+        PRODUCT_NAME: FreeFlow
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        # --- CLEANUP: the vendored llama.xcframework simulator slice is arm64 only (Apple-silicon Macs).
+        "EXCLUDED_ARCHS[sdk=iphonesimulator*]": x86_64
+        # --- end CLEANUP
+  FreeFlowKeyboard:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Keyboard
+        excludes:
+          - "HexTyping/TypingModel/**"
+          - "HexTyping/LICENSE"
+          - "HexTyping/README.md"
+          - "HexTyping/CHANGES.generated.txt"
+      # TYPING: Hex's English typing model (word model, key calibration, spellings), flat in the bundle.
+      - path: Keyboard/HexTyping/TypingModel
+        buildPhase: resources
+      - path: Shared
+    dependencies:
+      # DICTATION: Parakeet in the keyboard (Keyboard/Mic/KBParakeet.swift, after Hex).
+      - package: FluidAudio
+    entitlements:
+      path: Keyboard/FreeFlowKeyboard.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.jaydenghiyam.FreeFlow]
+    info:
+      path: Keyboard/Info.plist
+      properties:
+        CFBundleDisplayName: Free Flow
+        # AUDIO agent: the keyboard records its own mic (web capture) while you dictate.
+        NSMicrophoneUsageDescription: Free Flow listens only while you dictate. Audio never leaves your iPhone.
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.keyboard-service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).KeyboardViewController
+          NSExtensionAttributes:
+            RequestsOpenAccess: true
+            IsASCIICapable: false
+            PrefersRightToLeft: false
+            PrimaryLanguage: en-US
+        UIAppFonts:
+          - Figtree-Variable.ttf
+          - GoogleSansCode-Variable.ttf
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.jaydenghiyam.FreeFlow.iOS.Keyboard
+        PRODUCT_NAME: FreeFlowKeyboard
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) FF_KEYBOARD_PARAKEET"
+schemes:
+  FreeFlow:
+    build:
+      targets:
+        FreeFlow: all
+        FreeFlowKeyboard: all
+    analyze:
+      config: Debug

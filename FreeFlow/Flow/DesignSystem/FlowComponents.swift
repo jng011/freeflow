@@ -580,12 +580,19 @@ private struct FlowHintModifier: ViewModifier {
                 pending?.cancel()
                 shown = false
             }
+            // A zero-size anchor pinned to the content's bottom/trailing edge; the tip hangs off it
+            // with plain alignments. (Custom alignment guides on the conditional tip were dropped,
+            // so a trailing tip ended up over the content and, in the title bar, under the traffic lights.)
             .overlay(alignment: edge == .bottom ? .bottom : .trailing) {
-                if shown && isEnabled {
-                    positionedTip
-                        .transition(.scale(scale: 0.9).combined(with: .opacity))
-                        .allowsHitTesting(false)
-                }
+                Color.clear
+                    .frame(width: 0, height: 0)
+                    .overlay(alignment: edge == .bottom ? .top : .leading) {
+                        if shown && isEnabled {
+                            positionedTip
+                                .transition(.scale(scale: 0.9).combined(with: .opacity))
+                        }
+                    }
+                    .allowsHitTesting(false)
             }
             .zIndex(shown ? 100 : 0)
     }
@@ -594,9 +601,9 @@ private struct FlowHintModifier: ViewModifier {
     private var positionedTip: some View {
         switch edge {
         case .bottom:
-            tip.fixedSize().alignmentGuide(.bottom) { d in d[.top] - 4 }
+            tip.fixedSize().padding(.top, 4)
         case .trailing:
-            tip.fixedSize().alignmentGuide(.trailing) { d in d[.leading] - 4 }
+            tip.fixedSize().padding(.leading, 4)
         }
     }
 }

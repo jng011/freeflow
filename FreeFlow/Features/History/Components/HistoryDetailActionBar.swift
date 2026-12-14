@@ -187,18 +187,8 @@ struct HistoryDetailActionBar: View {
 
             ScrollView {
                 let prompts = enhancementService.allPrompts
-                let promptsUnavailable = false
 
                 VStack(alignment: .leading, spacing: 4) {
-                    if promptsUnavailable {
-                        Text("Custom prompts aren't available with Parle Refine. Select another mode first.")
-                            .font(.system(size: 12))
-                            .foregroundStyle(AppTheme.Text.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .padding(.horizontal, 8)
-                            .padding(.bottom, 6)
-                    }
-
                     if prompts.isEmpty {
                         Text("No Prompts Available")
                             .font(.system(size: 13))
@@ -209,14 +199,13 @@ struct HistoryDetailActionBar: View {
                             EnhancementPromptRow(
                                 prompt: prompt,
                                 isSelected: enhancementConfiguration?.prompt?.id == prompt.id,
-                                isDisabled: promptsUnavailable,
+                                isDisabled: false,
                                 action: {
                                     isShowingPrompts = false
                                     selectedPromptOverride = prompt
                                     enhance(using: prompt)
                                 }
                             )
-                            .disabled(promptsUnavailable)
                         }
                     }
                 }

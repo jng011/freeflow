@@ -6,7 +6,7 @@ import SwiftData
 final class TranscriptionAutoCleanupService {
     static let shared = TranscriptionAutoCleanupService()
 
-    private let logger = Logger(subsystem: "com.jaydenghiyam.parle", category: "TranscriptionAutoCleanupService")
+    private let logger = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "TranscriptionAutoCleanupService")
     private var modelContext: ModelContext?
 
     private var recordingsDirectory: URL {

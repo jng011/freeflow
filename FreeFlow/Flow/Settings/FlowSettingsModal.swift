@@ -3,7 +3,7 @@ import Carbon.HIToolbox
 import SwiftUI
 
 enum FlowSettingsPane: String, CaseIterable, Identifiable {
-    case general, system, aiCleanup, server, dataPrivacy
+    case general, system, transcription, aiCleanup, dataPrivacy
 
     var id: String { rawValue }
 
@@ -11,8 +11,8 @@ enum FlowSettingsPane: String, CaseIterable, Identifiable {
         switch self {
         case .general: return "General"
         case .system: return "System"
+        case .transcription: return "Transcription"
         case .aiCleanup: return "AI Cleanup"
-        case .server: return "Server"
         case .dataPrivacy: return "Data and Privacy"
         }
     }
@@ -21,8 +21,8 @@ enum FlowSettingsPane: String, CaseIterable, Identifiable {
         switch self {
         case .general: return "sliders-horizontal"
         case .system: return "laptop"
+        case .transcription: return "mic"
         case .aiCleanup: return "sparkles"
-        case .server: return "server"
         case .dataPrivacy: return "shield-check"
         }
     }
@@ -31,14 +31,14 @@ enum FlowSettingsPane: String, CaseIterable, Identifiable {
         switch self {
         case .general: return "slider.horizontal.3"
         case .system: return "laptopcomputer"
+        case .transcription: return "mic"
         case .aiCleanup: return "sparkles"
-        case .server: return "macstudio"
         case .dataPrivacy: return "checkmark.shield"
         }
     }
 
     var isAccountSection: Bool {
-        self == .server || self == .dataPrivacy
+        self == .dataPrivacy
     }
 }
 
@@ -122,7 +122,7 @@ struct FlowSettingsModal: View {
         case .general: FlowGeneralPane()
         case .system: FlowSystemPane()
         case .aiCleanup: FlowAICleanupPane()
-        case .server: FlowServerPane()
+        case .transcription: FlowTranscriptionPane()
         case .dataPrivacy: FlowDataPrivacyPane()
         }
     }
@@ -211,7 +211,6 @@ final class FlowSettingsKeyMonitor: ObservableObject {
 private struct FlowSettingsRail: View {
     @Binding var pane: FlowSettingsPane
     @EnvironmentObject private var recordingShortcutManager: RecordingShortcutManager
-    @ObservedObject private var engine = ParleEngine.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -230,7 +229,7 @@ private struct FlowSettingsRail: View {
 
             sectionTitle("Account")
             VStack(alignment: .leading, spacing: 2) {
-                ForEach(FlowSettingsPane.allCases.filter { $0.isAccountSection && ($0 != .server || engine.serverVisible) }) { item in
+                ForEach(FlowSettingsPane.allCases.filter(\.isAccountSection)) { item in
                     railRow(item)
                 }
             }
@@ -270,9 +269,7 @@ private struct FlowSettingsRail: View {
         switch item {
         case .general:
             return recordingShortcutManager.isShortcutConfigured ? nil : 1
-        case .server:
-            return engine.isUsingPC && engine.pcStatus == .offline ? 1 : nil
-        case .system, .aiCleanup, .dataPrivacy:
+        case .system, .transcription, .aiCleanup, .dataPrivacy:
             return nil
         }
     }

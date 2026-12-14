@@ -2,7 +2,7 @@ import Darwin
 import Foundation
 
 enum ShellCommandEnvironment {
-    private static let shellPathQueue = DispatchQueue(label: "com.jaydenghiyam.parle.shell.path")
+    private static let shellPathQueue = DispatchQueue(label: "com.jaydenghiyam.FreeFlow.shell.path")
     private static var cachedPreferredPATH: String?
     private static let inheritedEnvironmentKeys = [
         "HOME",

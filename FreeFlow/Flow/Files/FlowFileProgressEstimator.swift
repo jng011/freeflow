@@ -29,8 +29,7 @@ enum FlowFileProgressEstimator {
     /// Expected number of seconds a phase takes.
     static func expectedSeconds(
         for phase: Phase,
-        audioDuration: TimeInterval?,
-        usingPC: Bool
+        audioDuration: TimeInterval?
     ) -> TimeInterval {
         let duration = max(0, audioDuration ?? 0)
         switch phase {
@@ -41,7 +40,8 @@ enum FlowFileProgressEstimator {
         case .processingAudio:
             return 1.5 + 0.01 * duration
         case .transcribing:
-            return usingPC ? 2 + 0.08 * duration : 3 + 0.35 * duration
+            // Parakeet + speaker detection on Apple Silicon: roughly 20x faster than real time.
+            return 4 + 0.05 * duration
         case .enhancing:
             guard let audioDuration, audioDuration > 0 else { return 5 }
             // Roughly 150 spoken words per minute.
@@ -54,12 +54,11 @@ enum FlowFileProgressEstimator {
     static func progress(
         phase: Phase,
         elapsed: TimeInterval,
-        audioDuration: TimeInterval?,
-        usingPC: Bool
+        audioDuration: TimeInterval?
     ) -> Double {
         let slice = range(for: phase)
         guard slice.upperBound > slice.lowerBound else { return slice.lowerBound }
-        let expected = max(0.5, expectedSeconds(for: phase, audioDuration: audioDuration, usingPC: usingPC))
+        let expected = max(0.5, expectedSeconds(for: phase, audioDuration: audioDuration))
         let fraction = min(0.95, 1 - exp(-max(0, elapsed) / expected))
         return slice.lowerBound + (slice.upperBound - slice.lowerBound) * fraction
     }

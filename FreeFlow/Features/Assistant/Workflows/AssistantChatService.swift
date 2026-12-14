@@ -86,16 +86,6 @@ final class AssistantChatService {
     }
 
     private static func isTimeout(_ error: Error) -> Bool {
-        if let llmKitError = error as? LLMKitError {
-            switch llmKitError {
-            case .timeout:
-                return true
-            case .httpError(let statusCode, _):
-                return statusCode == 408
-            default:
-                break
-            }
-        }
         if let enhancementError = error as? EnhancementError, case .timeout = enhancementError {
             return true
         }

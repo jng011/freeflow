@@ -13,7 +13,7 @@ final class FlowRowAudioPlayer: NSObject, ObservableObject {
     @Published private(set) var playingID: UUID?
 
     private var player: AVAudioPlayer?
-    private let logger = Logger(subsystem: "com.jaydenghiyam.parle", category: "FlowRowAudioPlayer")
+    private let logger = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "FlowRowAudioPlayer")
 
     private override init() {
         super.init()
