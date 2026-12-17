@@ -23,7 +23,14 @@ if [ -n "${FLOW_TIMESTAMP:-}" ]; then
     DMG="$DIST/Free-Flow-$VER.dmg"
     hdiutil create -quiet -volname "Free Flow" -srcfolder "$DIST/dmg" -fs HFS+ -format UDZO -ov "$DMG" || { echo "DMG FAILED"; exit 1; }
     codesign --force --timestamp --sign "${FLOW_SIGN_IDENTITY:?set FLOW_SIGN_IDENTITY in scripts/local.env}" "$DMG"
-    xcrun notarytool submit "$DMG" --keychain-profile "${FLOW_NOTARY_PROFILE:-freeflow-notary}" --wait > "$DIST/notary.log" 2>&1
+    # App Store Connect API key when FLOW_NOTARY_KEY_PATH/_KEY_ID/_ISSUER are set (e.g. from
+    # `vault run appstore-api-key`), otherwise the notarytool keychain profile.
+    if [ -n "${FLOW_NOTARY_KEY_PATH:-}" ] && [ -n "${FLOW_NOTARY_KEY_ID:-}" ] && [ -n "${FLOW_NOTARY_ISSUER:-}" ]; then
+        NOTARY_AUTH=(--key "$FLOW_NOTARY_KEY_PATH" --key-id "$FLOW_NOTARY_KEY_ID" --issuer "$FLOW_NOTARY_ISSUER")
+    else
+        NOTARY_AUTH=(--keychain-profile "${FLOW_NOTARY_PROFILE:-freeflow-notary}")
+    fi
+    xcrun notarytool submit "$DMG" "${NOTARY_AUTH[@]}" --wait > "$DIST/notary.log" 2>&1
     grep -q "status: Accepted" "$DIST/notary.log" || { echo "NOTARIZATION FAILED: $DIST/notary.log"; tail -5 "$DIST/notary.log"; exit 1; }
     xcrun stapler staple "$DMG" >/dev/null && xcrun stapler staple "$NEW" >/dev/null || { echo "STAPLE FAILED"; exit 1; }
     spctl -a -t open --context context:primary-signature "$DMG" && spctl -a -t exec "$NEW" && echo "NOTARIZED -> $DMG"

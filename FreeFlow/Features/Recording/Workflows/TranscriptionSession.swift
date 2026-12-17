@@ -66,7 +66,7 @@ final class StreamingTranscriptionSession: TranscriptionSession, LiveCleanupProv
     private var streamingFailed = false
     private var startupTask: Task<Void, Never>?
     private var startupTaskID: UUID?
-    private let logger = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "StreamingTranscriptionSession")
+    private let logger = Logger(subsystem: "sh.jng.FreeFlow", category: "StreamingTranscriptionSession")
 
     /// Set by the engine when AI cleanup is on, before `prepare`; enables live cleanup during speech.
     var liveCleaner: FlowLiveCleanup.Cleaner?

@@ -11,7 +11,7 @@ import os
 /// - `-FF_CLEANUP_BENCH <path>`: JSON rows `[{id, raw, out}]` (bench raw input and bench S1-mini output).
 @MainActor
 enum FFLlamaSelfTest {
-    private static let log = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "S1SelfTest")
+    private static let log = Logger(subsystem: "sh.jng.FreeFlow", category: "S1SelfTest")
 
     static func runIfRequested() {
         let defaults = UserDefaults.standard

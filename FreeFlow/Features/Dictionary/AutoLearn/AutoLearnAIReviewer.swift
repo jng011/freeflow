@@ -69,7 +69,7 @@ final class AutoLearnAIReviewer: @unchecked Sendable {
 
     private let enhancementService: AIEnhancementService
     private let logger = Logger(
-        subsystem: "com.jaydenghiyam.FreeFlow",
+        subsystem: "sh.jng.FreeFlow",
         category: "AutoLearnAIReview"
     )
 

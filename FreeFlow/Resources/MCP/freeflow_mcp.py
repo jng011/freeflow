@@ -22,7 +22,7 @@ from pathlib import Path
 SERVER_NAME = "free-flow"
 SERVER_VERSION = "1.0.0"
 PROTOCOL_VERSION = "2024-11-05"
-BUNDLE_ID = "com.jaydenghiyam.FreeFlow"
+BUNDLE_ID = "sh.jng.FreeFlow"
 
 HEARTBEAT_STALE_SEC = 15.0
 APPLE_EPOCH = datetime.datetime(2001, 1, 1, tzinfo=datetime.timezone.utc)

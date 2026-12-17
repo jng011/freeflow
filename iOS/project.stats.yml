@@ -23,7 +23,7 @@ targets:
       - path: App/Sync/FFCloudSync.swift
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.jaydenghiyam.FreeFlow.iOS.StatsTests
+        PRODUCT_BUNDLE_IDENTIFIER: sh.jng.FreeFlow.StatsTests
         GENERATE_INFOPLIST_FILE: YES
         CODE_SIGNING_ALLOWED: NO
 schemes:

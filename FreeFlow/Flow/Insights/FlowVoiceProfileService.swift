@@ -22,7 +22,7 @@ final class FlowVoiceProfileService: ObservableObject {
         "Turn on Apple Intelligence or set up Ollama in Settings, AI cleanup to generate your profile"
     static let noHistoryMessage = "Turn on local data storage to build your Voice Profile"
 
-    private let logger = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "FlowVoiceProfile")
+    private let logger = Logger(subsystem: "sh.jng.FreeFlow", category: "FlowVoiceProfile")
     private var fileURL: URL { FlowPaths.file("flow-voice-profile.json") }
 
     private init() {

@@ -92,7 +92,7 @@ actor AutoLearnPendingQueue {
             in: .userDomainMask
         )[0]
         queueFileURL = applicationSupport
-            .appendingPathComponent("com.jaydenghiyam.FreeFlow", isDirectory: true)
+            .appendingPathComponent("sh.jng.FreeFlow", isDirectory: true)
             .appendingPathComponent("auto-learn-pending-corrections.json")
     }
 

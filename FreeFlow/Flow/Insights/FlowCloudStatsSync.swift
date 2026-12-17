@@ -45,7 +45,7 @@ final class FlowCloudStatsSync: ObservableObject {
     private var timer: Timer?
     private var pending = false
     private var lastSyncedLocal: [String: FFStatsDay]?
-    private let logger = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "FlowCloudStatsSync")
+    private let logger = Logger(subsystem: "sh.jng.FreeFlow", category: "FlowCloudStatsSync")
 
     private init() {
         enabled = UserDefaults.standard.object(forKey: Self.enabledKey) as? Bool ?? true

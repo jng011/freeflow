@@ -742,10 +742,10 @@ final class KeyboardViewController: UIInputViewController, KBKeyboardViewDelegat
             FFDarwin.observe(FFConstants.Note.settingsChanged) { [weak self] in self?.reloadTypingSettings() },
         ]
         #if DEBUG
-        // Screenshot hook: `notifyutil -p com.jaydenghiyam.FreeFlow.debug.state.<name>` (name "off" clears).
+        // Screenshot hook: `notifyutil -p sh.jng.FreeFlow.debug.state.<name>` (name "off" clears).
         for name in Self.debugStateNames + ["off"] {
             observations.append(
-                FFDarwin.observe("com.jaydenghiyam.FreeFlow.debug.state.\(name)") { [weak self] in
+                FFDarwin.observe("sh.jng.FreeFlow.debug.state.\(name)") { [weak self] in
                     self?.setDebugState(name == "off" ? nil : name)
                 })
         }

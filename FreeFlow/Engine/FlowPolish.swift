@@ -58,7 +58,7 @@ enum FlowCleanupGuard {
 /// Reads the focused text field through Accessibility, quickly, only at paste time.
 @MainActor
 enum FlowCaret {
-    private static let logger = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "Caret")
+    private static let logger = Logger(subsystem: "sh.jng.FreeFlow", category: "Caret")
 
     /// Terminals report their whole scrollback as one value; leave them alone.
     private static let terminalBundleIDs: Set<String> = [

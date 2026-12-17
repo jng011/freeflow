@@ -11,7 +11,7 @@ class TranscriptionModelManager: ObservableObject {
     private weak var fluidAudioModelManager: FluidAudioModelManager?
     private var transcriptionEngineObserver: NSObjectProtocol?
 
-    private let logger = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "TranscriptionModelManager")
+    private let logger = Logger(subsystem: "sh.jng.FreeFlow", category: "TranscriptionModelManager")
 
     init(whisperModelManager: WhisperModelManager, fluidAudioModelManager: FluidAudioModelManager) {
         self.whisperModelManager = whisperModelManager

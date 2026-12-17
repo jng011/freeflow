@@ -26,7 +26,7 @@ class TranscriptionPipeline {
     private let serviceRegistry: TranscriptionServiceRegistry
     private let enhancementService: AIEnhancementService?
     private let delivery = TranscriptionDelivery()
-    private let logger = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "TranscriptionPipeline")
+    private let logger = Logger(subsystem: "sh.jng.FreeFlow", category: "TranscriptionPipeline")
 
     init(
         modelContext: ModelContext,
@@ -315,7 +315,7 @@ class TranscriptionPipeline {
                             cleanupAccepted = true
                         } else {
                             // The model answered or rewrote instead of cleaning: paste what was said.
-                            Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "CleanupGuard")
+                            Logger(subsystem: "sh.jng.FreeFlow", category: "CleanupGuard")
                                 .notice("Rejected cleanup output; pasting the raw transcript")
                             let rejectedTranscriptionID = transcription.id
                             FlowBarController.shared.showToast(

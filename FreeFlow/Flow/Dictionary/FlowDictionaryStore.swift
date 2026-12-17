@@ -12,9 +12,9 @@ final class FlowDictionaryStore: ObservableObject {
 
     @Published private(set) var entries: [FlowDictionaryEntry] = []
 
-    private let logger = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "FlowDictionaryStore")
+    private let logger = Logger(subsystem: "sh.jng.FreeFlow", category: "FlowDictionaryStore")
     private let meta = FlowDictionaryMeta.shared
-    private let exportQueue = DispatchQueue(label: "com.jaydenghiyam.FreeFlow.dictionary-export", qos: .utility)
+    private let exportQueue = DispatchQueue(label: "sh.jng.FreeFlow.dictionary-export", qos: .utility)
     private var modelContext: ModelContext?
     private var observers: [NSObjectProtocol] = []
     private var reloadTask: Task<Void, Never>?

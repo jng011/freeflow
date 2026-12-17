@@ -359,7 +359,7 @@ private final class RecordingShortcutModeSource {
 
 @MainActor
 final class RecordingShortcutModeHandler {
-    private let tapLog = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "ShortcutTap")
+    private let tapLog = Logger(subsystem: "sh.jng.FreeFlow", category: "ShortcutTap")
     private let canHandleShortcutAction: @MainActor () -> Bool
     private let isRecorderVisible: @MainActor () -> Bool
     private let recordingState: @MainActor () -> RecordingState

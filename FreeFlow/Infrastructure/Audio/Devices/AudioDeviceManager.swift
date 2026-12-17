@@ -18,7 +18,7 @@ enum AudioInputMode: String, CaseIterable {
 }
 
 class AudioDeviceManager: ObservableObject {
-    let logger = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "AudioDeviceManager")
+    let logger = Logger(subsystem: "sh.jng.FreeFlow", category: "AudioDeviceManager")
     @Published var availableDevices: [(id: AudioDeviceID, uid: String, name: String)] = []
     @Published var selectedDeviceID: AudioDeviceID?
     @Published var inputMode: AudioInputMode = .custom

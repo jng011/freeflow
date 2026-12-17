@@ -70,7 +70,7 @@ class RecorderUIManager: ObservableObject, RecorderPanelPresenting {
     private weak var engine: FreeFlowEngine?
     private var recorder: Recorder?
 
-    private let logger = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "RecorderUIManager")
+    private let logger = Logger(subsystem: "sh.jng.FreeFlow", category: "RecorderUIManager")
 
     init() {}
 

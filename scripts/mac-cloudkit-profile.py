@@ -20,9 +20,9 @@ import urllib.request
 
 import jwt
 
-BUNDLE_ID = "com.jaydenghiyam.FreeFlow"
+BUNDLE_ID = "sh.jng.FreeFlow"
 CONTAINER = "iCloud.com.app.FreeFlow"
-NAME = "Free Flow Mac Developer ID CloudKit"
+NAME = f"Free Flow Mac Developer ID CloudKit ({BUNDLE_ID})"  # profile names are unique per team
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "signing", "FreeFlow_DeveloperID.provisionprofile")
 CONTEXT = ssl.create_default_context(cafile="/etc/ssl/cert.pem") if os.path.exists("/etc/ssl/cert.pem") else None
 

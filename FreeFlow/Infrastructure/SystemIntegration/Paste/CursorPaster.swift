@@ -6,7 +6,7 @@ import os
 class CursorPaster {
     private typealias ClipboardItemSnapshot = [(NSPasteboard.PasteboardType, Data)]
     private typealias ClipboardSnapshot = [ClipboardItemSnapshot]
-    private static let logger = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "CursorPaster")
+    private static let logger = Logger(subsystem: "sh.jng.FreeFlow", category: "CursorPaster")
 
     enum PasteResult: Equatable {
         case commandPosted

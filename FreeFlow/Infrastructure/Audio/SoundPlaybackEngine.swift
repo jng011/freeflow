@@ -14,8 +14,8 @@ final class SoundPlaybackEngine: @unchecked Sendable {
         let volume: Float
     }
 
-    private let queue = DispatchQueue(label: "com.jaydenghiyam.FreeFlow.soundPlayback", qos: .userInitiated)
-    private let logger = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "SoundPlaybackEngine")
+    private let queue = DispatchQueue(label: "sh.jng.FreeFlow.soundPlayback", qos: .userInitiated)
+    private let logger = Logger(subsystem: "sh.jng.FreeFlow", category: "SoundPlaybackEngine")
 
     private var players: [Key: AVAudioPlayer] = [:]
     private var loadedSources: [Key: URL] = [:]

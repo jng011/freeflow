@@ -1232,7 +1232,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.jaydenghiyam.FreeFlow.iOS.Keyboard;
+				PRODUCT_BUNDLE_IDENTIFIER = sh.jng.FreeFlow.Keyboard;
 				PRODUCT_NAME = FreeFlowKeyboard;
 				SDKROOT = iphoneos;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) FF_KEYBOARD_PARAKEET";
@@ -1256,7 +1256,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.jaydenghiyam.FreeFlow.iOS;
+				PRODUCT_BUNDLE_IDENTIFIER = sh.jng.FreeFlow;
 				PRODUCT_NAME = FreeFlow;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -1274,7 +1274,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.jaydenghiyam.FreeFlow.iOS.StatsTests;
+				PRODUCT_BUNDLE_IDENTIFIER = sh.jng.FreeFlow.StatsTests;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
@@ -1359,7 +1359,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.jaydenghiyam.FreeFlow.iOS;
+				PRODUCT_BUNDLE_IDENTIFIER = sh.jng.FreeFlow;
 				PRODUCT_NAME = FreeFlow;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -1377,7 +1377,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.jaydenghiyam.FreeFlow.iOS.Keyboard;
+				PRODUCT_BUNDLE_IDENTIFIER = sh.jng.FreeFlow.Keyboard;
 				PRODUCT_NAME = FreeFlowKeyboard;
 				SDKROOT = iphoneos;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) FF_KEYBOARD_PARAKEET";
@@ -1466,7 +1466,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.jaydenghiyam.FreeFlow.iOS.StatsTests;
+				PRODUCT_BUNDLE_IDENTIFIER = sh.jng.FreeFlow.StatsTests;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};

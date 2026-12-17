@@ -13,7 +13,7 @@ final class FnHIDMonitor {
     /// Magic Keyboards (the globe key).
     private static let fnUsages: [(page: Int, usage: Int)] = [(0xFF, 0x03), (0xFF01, 0x03)]
 
-    private let logger = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "FnHID")
+    private let logger = Logger(subsystem: "sh.jng.FreeFlow", category: "FnHID")
     private var manager: IOHIDManager?
     private var onEdge: ((Bool, TimeInterval) -> Void)?
     private var isDown = false

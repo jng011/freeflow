@@ -13,5 +13,6 @@ Requirements: macOS 26, Apple Silicon, Xcode 26.
    - `scripts/build-freeflow.sh`: Release build to `~/Applications`.
    - `scripts/ship-freeflow.sh`: build, smoke test, swap in, relaunch (rolls back on crash).
    - `FLOW_TIMESTAMP=1 FLOW_BUILD=<n> scripts/ship-freeflow.sh`: same, plus a notarized DMG in `.local-build/dist/<version>/`.
+     Notarizes with the notarytool keychain profile, or with an App Store Connect API key when `FLOW_NOTARY_KEY_PATH`, `FLOW_NOTARY_KEY_ID` and `FLOW_NOTARY_ISSUER` are set.
 
 Swift packages built from source live in `Packages/`.

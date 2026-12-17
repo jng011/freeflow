@@ -3,7 +3,7 @@ name: FreeFlowiOS
 include:
   - project.stats.yml
 options:
-  bundleIdPrefix: com.jaydenghiyam
+  bundleIdPrefix: sh.jng
   deploymentTarget:
     iOS: "26.0"
   createIntermediateGroups: true
@@ -42,19 +42,20 @@ targets:
     entitlements:
       path: App/FreeFlow.entitlements
       properties:
-        com.apple.security.application-groups: [group.com.jaydenghiyam.FreeFlow]
+        com.apple.security.application-groups: [group.sh.jng.FreeFlow]
         com.apple.developer.kernel.increased-memory-limit: true
         com.apple.developer.kernel.extended-virtual-addressing: true
     info:
       path: App/Info.plist
       properties:
         CFBundleDisplayName: Free Flow
+        ITSAppUsesNonExemptEncryption: false
         UILaunchScreen: {}
         UIBackgroundModes: [audio]
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         NSMicrophoneUsageDescription: Free Flow listens only while you dictate. Audio never leaves your iPhone.
         CFBundleURLTypes:
-          - CFBundleURLName: com.jaydenghiyam.FreeFlow.iOS
+          - CFBundleURLName: sh.jng.FreeFlow
             CFBundleURLSchemes: [freeflow]
         UIAppFonts:
           - Figtree-Variable.ttf
@@ -64,7 +65,7 @@ targets:
           - GoogleSansCode-Variable.ttf
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.jaydenghiyam.FreeFlow.iOS
+        PRODUCT_BUNDLE_IDENTIFIER: sh.jng.FreeFlow
         PRODUCT_NAME: FreeFlow
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         # --- CLEANUP: the vendored llama.xcframework simulator slice is arm64 only (Apple-silicon Macs).
@@ -90,7 +91,7 @@ targets:
     entitlements:
       path: Keyboard/FreeFlowKeyboard.entitlements
       properties:
-        com.apple.security.application-groups: [group.com.jaydenghiyam.FreeFlow]
+        com.apple.security.application-groups: [group.sh.jng.FreeFlow]
     info:
       path: Keyboard/Info.plist
       properties:
@@ -110,7 +111,7 @@ targets:
           - GoogleSansCode-Variable.ttf
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.jaydenghiyam.FreeFlow.iOS.Keyboard
+        PRODUCT_BUNDLE_IDENTIFIER: sh.jng.FreeFlow.Keyboard
         PRODUCT_NAME: FreeFlowKeyboard
         APPLICATION_EXTENSION_API_ONLY: YES
         SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) FF_KEYBOARD_PARAKEET"

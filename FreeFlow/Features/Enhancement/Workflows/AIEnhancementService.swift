@@ -14,7 +14,7 @@ struct AIEnhancementResult: Sendable {
 
 @MainActor
 class AIEnhancementService: ObservableObject {
-    private let logger = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "AIEnhancementService")
+    private let logger = Logger(subsystem: "sh.jng.FreeFlow", category: "AIEnhancementService")
 
     @Published var customPrompts: [CustomPrompt] {
         didSet {

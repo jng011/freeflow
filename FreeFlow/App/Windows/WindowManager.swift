@@ -48,7 +48,7 @@ enum AppPresentationPolicy {
 class WindowManager: NSObject {
     static let shared = WindowManager()
 
-    private static let mainWindowIdentifier = NSUserInterfaceItemIdentifier("com.jaydenghiyam.FreeFlow.mainWindow")
+    private static let mainWindowIdentifier = NSUserInterfaceItemIdentifier("sh.jng.FreeFlow.mainWindow")
     // New name so the old 950-wide frame from earlier builds is not restored.
     private static let mainWindowAutosaveName = NSWindow.FrameAutosaveName("FlowMainWindowFrame")
 

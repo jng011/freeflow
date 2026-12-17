@@ -3,7 +3,7 @@ import OSLog
 import SwiftData
 
 enum SessionMetricRecorder {
-    private static let logger = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "SessionMetricRecorder")
+    private static let logger = Logger(subsystem: "sh.jng.FreeFlow", category: "SessionMetricRecorder")
     private static let source = "recorder"
 
     @discardableResult

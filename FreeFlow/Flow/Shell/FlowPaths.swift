@@ -2,9 +2,9 @@ import Foundation
 
 /// Locations for Flow sidecar files. Nonisolated; safe from any thread.
 enum FlowPaths {
-    static let bundleFolderName = "com.jaydenghiyam.FreeFlow"
+    static let bundleFolderName = "sh.jng.FreeFlow"
 
-    /// ~/Library/Application Support/com.jaydenghiyam.FreeFlow, created on first access.
+    /// ~/Library/Application Support/sh.jng.FreeFlow, created on first access.
     static var appSupport: URL {
         let base =
             FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first

@@ -46,7 +46,7 @@ final class FlowDictationState: ObservableObject {
     private static let micActivePeakDb: Float = -115
     private static let handsFreeGrace: TimeInterval = 2
 
-    private let logger = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "FlowDictationState")
+    private let logger = Logger(subsystem: "sh.jng.FreeFlow", category: "FlowDictationState")
 
     private init() {}
 

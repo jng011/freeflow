@@ -222,7 +222,7 @@ Free Flow includes a local MCP server, so agents like Claude can:
 Open Free Flow once, then run:
 
 ```sh
-claude mcp add free-flow -- python3 "$HOME/Library/Application Support/com.jaydenghiyam.FreeFlow/freeflow_mcp.py"
+claude mcp add free-flow -- python3 "$HOME/Library/Application Support/sh.jng.FreeFlow/freeflow_mcp.py"
 ```
 
 > [!IMPORTANT]

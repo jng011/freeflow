@@ -54,7 +54,7 @@ enum CustomCommandDeliveryError: Error, LocalizedError {
 
 enum CustomCommandDeliveryRunner {
     private static let logger = Logger(
-        subsystem: "com.jaydenghiyam.FreeFlow", category: "CustomCommandDeliveryRunner")
+        subsystem: "sh.jng.FreeFlow", category: "CustomCommandDeliveryRunner")
 
     static func run(
         command: String,

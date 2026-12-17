@@ -34,7 +34,7 @@ public final class FFStatsStore: Sendable {
     public static let shared = FFStatsStore()
     public static let fileName = "stats.json"
     /// Darwin note posted after every change (local record, backfill, remote merge).
-    public static let changedNote = "com.jaydenghiyam.FreeFlow.stats"
+    public static let changedNote = "sh.jng.FreeFlow.stats"
 
     public let url: URL
     private let historyURL: URL

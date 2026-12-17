@@ -102,8 +102,8 @@ final class FlowFilesStore: ObservableObject {
 
     private var tickTimer: Timer?
     private var finishedObserver: NSObjectProtocol?
-    private let ioQueue = DispatchQueue(label: "com.jaydenghiyam.FreeFlow.files-io", qos: .utility)
-    private let logger = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "FlowFilesStore")
+    private let ioQueue = DispatchQueue(label: "sh.jng.FreeFlow.files-io", qos: .utility)
+    private let logger = Logger(subsystem: "sh.jng.FreeFlow", category: "FlowFilesStore")
 
     private var manager: AudioTranscriptionManager { AudioTranscriptionManager.shared }
 
@@ -622,7 +622,7 @@ final class FlowFilesStore: ObservableObject {
             do {
                 try data.write(to: url, options: .atomic)
             } catch {
-                Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "FlowFilesStore")
+                Logger(subsystem: "sh.jng.FreeFlow", category: "FlowFilesStore")
                     .error("Could not save Files jobs: \(error.localizedDescription, privacy: .public)")
             }
         }

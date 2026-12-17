@@ -116,7 +116,7 @@ private enum StreamingFinalizationWait {
 @MainActor
 class StreamingTranscriptionService {
 
-    private let logger = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "StreamingTranscriptionService")
+    private let logger = Logger(subsystem: "sh.jng.FreeFlow", category: "StreamingTranscriptionService")
     private var provider: StreamingTranscriptionProvider?
     private var sendTask: Task<Void, Never>?
     private var eventConsumerTask: Task<Void, Never>?

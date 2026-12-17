@@ -22,7 +22,9 @@ enum FlowLegacyState {
     private static let retiredKeys = ["FlowServerName", "FlowServerInvited"]
 
     /// Keychain items that held the remote machine's device key and pass.
-    private static let retiredKeychainServices = ["com.jaydenghiyam.FreeFlow.pass", "com.jaydenghiyam.FreeFlow.keys"]
+    /// Covers both the old and the current bundle-ID prefix.
+    private static let retiredKeychainServices = [FlowBundleIDMigration.legacyPrefix, FlowBundleIDMigration.currentPrefix]
+        .flatMap { ["\($0)FreeFlow.pass", "\($0)FreeFlow.keys"] }
 
     static func migrate(defaults: UserDefaults = .standard) {
         for key in retiredKeys {

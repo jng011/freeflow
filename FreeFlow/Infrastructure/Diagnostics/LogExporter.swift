@@ -4,8 +4,8 @@ import OSLog
 final class LogExporter {
     static let shared = LogExporter()
 
-    private let logger = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "LogExporter")
-    private let subsystem = "com.jaydenghiyam.FreeFlow"
+    private let logger = Logger(subsystem: "sh.jng.FreeFlow", category: "LogExporter")
+    private let subsystem = "sh.jng.FreeFlow"
     private let exportWindow: TimeInterval = 30 * 60
 
     private init() {

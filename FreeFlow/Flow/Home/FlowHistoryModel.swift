@@ -43,7 +43,7 @@ final class FlowHistoryModel: ObservableObject {
     private var limit = FlowHistoryModel.firstPageSize
     private var cancellables = Set<AnyCancellable>()
     private var pendingReload: Task<Void, Never>?
-    private let logger = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "FlowHistoryModel")
+    private let logger = Logger(subsystem: "sh.jng.FreeFlow", category: "FlowHistoryModel")
 
     init() {
         rawIDs = Self.loadRawIDs()

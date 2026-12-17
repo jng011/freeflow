@@ -5,7 +5,7 @@ import os
 /// `log show --predicate 'category == "StopLatency"'`.
 @MainActor
 enum FlowStopLatency {
-    private static let logger = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "StopLatency")
+    private static let logger = Logger(subsystem: "sh.jng.FreeFlow", category: "StopLatency")
     private static var stoppedAt: TimeInterval?
     private static var marks: [String] = []
 

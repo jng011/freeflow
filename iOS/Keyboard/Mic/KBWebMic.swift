@@ -70,7 +70,7 @@ final class KBWebMic: NSObject {
 
     /// Concise capture diagnostics for device logs (`log stream --predicate 'category == "webmic"'`):
     /// context state, sample rate, first non-zero audio, RMS of the first second, stop reason.
-    private let log = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "webmic")
+    private let log = Logger(subsystem: "sh.jng.FreeFlow", category: "webmic")
     /// Per-capture audio stats for the log.
     private var audioSeconds: Double = 0
     private var firstSecondEnergy: Double = 0

@@ -65,7 +65,7 @@ struct FlowFileExtras: Codable {
 enum FlowFileExtrasStore {
     private static var directory: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("com.jaydenghiyam.FreeFlow")
+            .appendingPathComponent("sh.jng.FreeFlow")
             .appendingPathComponent("FileExtras")
     }
 
@@ -104,7 +104,7 @@ enum FlowSpeakerFormat {
 /// clustering (FluidAudio's OfflineDiarizerManager), tuned for accuracy over speed.
 actor FlowSpeakerDiarizer {
     static let shared = FlowSpeakerDiarizer()
-    private let logger = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "FlowSpeakers")
+    private let logger = Logger(subsystem: "sh.jng.FreeFlow", category: "FlowSpeakers")
     private var manager: OfflineDiarizerManager?
     private var managerSpeakerCount: Int?
 

@@ -10,7 +10,7 @@ class ActiveWindowService: ObservableObject {
     private let browserURLService = BrowserURLService.shared
 
     private let logger = Logger(
-        subsystem: "com.jaydenghiyam.FreeFlow",
+        subsystem: "sh.jng.FreeFlow",
         category: "browser.detection"
     )
 

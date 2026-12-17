@@ -20,7 +20,7 @@ final class FlowFileNotes: ObservableObject {
 
     private var cache: [UUID: FlowFileExtras] = [:]
     private var tasks: [UUID: Task<Void, Never>] = [:]
-    private let logger = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "FlowFileNotes")
+    private let logger = Logger(subsystem: "sh.jng.FreeFlow", category: "FlowFileNotes")
 
     /// Recordings shorter than this don't get an automatic summary.
     static let autoSummaryMinimumSeconds: TimeInterval = 90

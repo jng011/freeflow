@@ -4,7 +4,7 @@ import os
 
 @MainActor
 final class TranscriptionDelivery {
-    private let logger = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "TranscriptionDelivery")
+    private let logger = Logger(subsystem: "sh.jng.FreeFlow", category: "TranscriptionDelivery")
 
     struct Request {
         let transcription: Transcription
@@ -220,7 +220,7 @@ final class TranscriptionDelivery {
         let pasteTask = CursorPaster.startPasteAtCursor(pastedText, keepOnClipboard: nowhereToType)
         if nowhereToType {
             // The words stay on the clipboard too; the card offers a Copy button.
-            Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "Caret")
+            Logger(subsystem: "sh.jng.FreeFlow", category: "Caret")
                 .notice("Showing no-textbox card (app: \(NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? "?", privacy: .public))")
             FlowBarController.shared.showNoTextboxCard(text: textToPaste)
         }

@@ -135,7 +135,7 @@ extension FFTiming.Cleanup {
 /// Rolling plain-text log of dictation timings in the App Group container
 /// (Library/Caches/ff-timing.log, newest last, capped at `maxLines`). Pull it off a phone with
 /// `xcrun devicectl device copy from --domain-type appGroupDataContainer --domain-identifier
-/// group.com.jaydenghiyam.FreeFlow --source Library/Caches/ff-timing.log ...`.
+/// group.sh.jng.FreeFlow --source Library/Caches/ff-timing.log ...`.
 public enum FFTimingLog {
     public static let maxLines = 200
     private static let queue = DispatchQueue(label: "ff.timing.log", qos: .utility)

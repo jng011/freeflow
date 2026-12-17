@@ -13,7 +13,7 @@ actor AutoLearnReviewProposalStore {
             in: .userDomainMask
         )[0]
         fileURL = applicationSupport
-            .appendingPathComponent("com.jaydenghiyam.FreeFlow", isDirectory: true)
+            .appendingPathComponent("sh.jng.FreeFlow", isDirectory: true)
             .appendingPathComponent("auto-learn-review-proposals.json")
     }
 

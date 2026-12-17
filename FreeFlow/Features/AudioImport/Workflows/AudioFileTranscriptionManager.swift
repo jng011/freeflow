@@ -19,7 +19,7 @@ class AudioTranscriptionManager: ObservableObject {
     private var processingTask: Task<Void, Never>?
     private var processingGeneration: UInt64 = 0
     private let audioProcessor = AudioProcessor()
-    private let logger = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "AudioTranscriptionManager")
+    private let logger = Logger(subsystem: "sh.jng.FreeFlow", category: "AudioTranscriptionManager")
 
     private init() {}
 
@@ -165,7 +165,7 @@ class AudioTranscriptionManager: ObservableObject {
             let recordingsDirectory = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[
                 0
             ]
-            .appendingPathComponent("com.jaydenghiyam.FreeFlow")
+            .appendingPathComponent("sh.jng.FreeFlow")
             .appendingPathComponent("Recordings")
 
             let fileName = "transcribed_\(UUID().uuidString).wav"

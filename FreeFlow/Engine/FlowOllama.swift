@@ -58,7 +58,7 @@ enum FlowOllama {
         ("gemma4:e4b-it-qat", "Gemma 4 E4B (QAT)", "Tested: most accurate, 6.1 GB"),
     ]
 
-    private static let logger = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "FlowOllama")
+    private static let logger = Logger(subsystem: "sh.jng.FreeFlow", category: "FlowOllama")
 
     /// The Ollama server on this Mac. Only a loopback address is accepted (any port), so
     /// cleanup text never goes to another machine; anything else falls back to the default.

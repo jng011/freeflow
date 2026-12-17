@@ -37,6 +37,8 @@ struct FreeFlowApp: App {
     @StateObject private var prewarmService: ModelPrewarmService
 
     init() {
+        // Copy settings and data from the previous bundle identifier before anything reads them.
+        FlowBundleIDMigration.runIfNeeded()
         _ = LogExporter.shared
 
         // Disable HTTP response caching — prevents API responses from being stored in Cache.db
@@ -50,7 +52,7 @@ struct FreeFlowApp: App {
         AppLanguagePreference.applyStored()
         AppAppearancePreference.applyStored()
 
-        let logger = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "Initialization")
+        let logger = Logger(subsystem: "sh.jng.FreeFlow", category: "Initialization")
         // Keep existing model order stable; append new models after synced entities.
         let schema = Schema([
             Transcription.self,
@@ -114,7 +116,7 @@ struct FreeFlowApp: App {
 
         // 1. Create modelsDirectory URL
         let appSupportDirectory = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("com.jaydenghiyam.FreeFlow")
+            .appendingPathComponent("sh.jng.FreeFlow")
         let modelsDirectory = appSupportDirectory.appendingPathComponent("WhisperModels")
 
         // 2. Create model managers
@@ -250,7 +252,7 @@ struct FreeFlowApp: App {
 
     private static func createPersistentContainer(schema: Schema, logger: Logger) throws -> ModelContainer {
         let appSupportURL = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("com.jaydenghiyam.FreeFlow", isDirectory: true)
+            .appendingPathComponent("sh.jng.FreeFlow", isDirectory: true)
 
         try? FileManager.default.createDirectory(at: appSupportURL, withIntermediateDirectories: true)
 
@@ -272,7 +274,7 @@ struct FreeFlowApp: App {
             let dictionaryCloudKit: ModelConfiguration.CloudKitDatabase = .none
         #else
             let dictionaryCloudKit: ModelConfiguration.CloudKitDatabase = .private(
-                "iCloud.com.jaydenghiyam.FreeFlow")
+                "iCloud.com.app.FreeFlow")
         #endif
         let dictionaryConfig = ModelConfiguration(
             "dictionary",

@@ -5,7 +5,7 @@ import os
 class WhisperTranscriptionService: TranscriptionService {
 
     private var whisperContext: WhisperContext?
-    private let logger = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "WhisperTranscriptionService")
+    private let logger = Logger(subsystem: "sh.jng.FreeFlow", category: "WhisperTranscriptionService")
     private let modelsDirectory: URL
     private weak var modelProvider: (any WhisperModelProvider)?
 

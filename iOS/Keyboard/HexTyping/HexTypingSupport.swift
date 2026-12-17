@@ -197,7 +197,7 @@ nonisolated extension KeyboardMetrics {
 /// engine stores its learning in, which in Free Flow is Free Flow's group.
 @MainActor
 struct KeyboardBridge {
-    nonisolated static let appGroup = "group.com.jaydenghiyam.FreeFlow"
+    nonisolated static let appGroup = "group.sh.jng.FreeFlow"
     nonisolated(unsafe) static let sharedDefaults: UserDefaults? = UserDefaults(suiteName: appGroup)
 
     nonisolated static func defaults(suiteName: String) -> UserDefaults? {

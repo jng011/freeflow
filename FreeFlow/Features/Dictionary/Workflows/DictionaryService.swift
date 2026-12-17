@@ -3,7 +3,7 @@ import OSLog
 import SwiftData
 
 enum DictionaryService {
-    private static let logger = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "DictionaryService")
+    private static let logger = Logger(subsystem: "sh.jng.FreeFlow", category: "DictionaryService")
 
     // MARK: - Vocabulary
 

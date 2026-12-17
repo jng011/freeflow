@@ -8,7 +8,7 @@ import os
 enum FlowDictationActions {
     private static weak var engine: FreeFlowEngine?
     private static weak var configuredRecorderUIManager: RecorderUIManager?
-    private static let logger = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "FlowDictationActions")
+    private static let logger = Logger(subsystem: "sh.jng.FreeFlow", category: "FlowDictationActions")
 
     static func configure(engine: FreeFlowEngine, recorderUIManager: RecorderUIManager) {
         self.engine = engine

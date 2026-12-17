@@ -45,7 +45,7 @@ final class FFS1Mini: ObservableObject, FFLocalCleanupEngine {
     @Published private(set) var lastStats: String = "-"
     private(set) var lastResponseTimedOut = false
 
-    nonisolated private let log = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "S1Mini")
+    nonisolated private let log = Logger(subsystem: "sh.jng.FreeFlow", category: "S1Mini")
     nonisolated private let runner = FFS1Runner()
     private var downloader: FFFileDownloader?
     private var loadRequested = false
@@ -321,7 +321,7 @@ final class FFS1Runner: @unchecked Sendable {
         var loaded: Bool
     }
 
-    private let queue = DispatchQueue(label: "com.jaydenghiyam.FreeFlow.s1mini", qos: .userInitiated)
+    private let queue = DispatchQueue(label: "sh.jng.FreeFlow.s1mini", qos: .userInitiated)
     private let lock = NSLock()
     /// The running generation's abort flag (guarded by `lock`).
     private var current: FFLlamaAbort?

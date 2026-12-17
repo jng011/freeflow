@@ -131,7 +131,7 @@ enum FlowSoundPack: String, CaseIterable, Identifiable {
         return Self.legacyURL(for: slot)
     }
 
-    private static let logger = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "FlowSoundPack")
+    private static let logger = Logger(subsystem: "sh.jng.FreeFlow", category: "FlowSoundPack")
 
     static func bundledURL(named name: String, ext: String) -> URL? {
         Bundle.main.url(forResource: name, withExtension: ext)

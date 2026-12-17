@@ -6,7 +6,7 @@ import Foundation
 /// Everything they learn stays in the App Group on this iPhone: per-key tap averages, word-level corrections and
 /// Adaptive touch's quantized key centres (`adaptive-touch-v2.bin`). Nothing is sent anywhere.
 enum KBTypingSettings {
-    static let appGroup = "group.com.jaydenghiyam.FreeFlow"
+    static let appGroup = "group.sh.jng.FreeFlow"
     /// Hex `TypingJournalSettings.Key.enabled`.
     static let learnKey = "experiments.typingJournal"
     /// Hex `AdaptiveTouchSettings.Key.enabled` / `.resetAt` / summary.

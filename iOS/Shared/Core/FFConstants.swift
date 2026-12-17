@@ -3,7 +3,7 @@ import Foundation
 /// Shared identifiers for the app and the keyboard. The App Group is the only channel
 /// between the two processes (defaults + files + Darwin notifications).
 public enum FFConstants {
-    public static let appGroupID = "group.com.jaydenghiyam.FreeFlow"
+    public static let appGroupID = "group.sh.jng.FreeFlow"
     public static let urlScheme = "freeflow"
     /// Opened by the keyboard ("start session") to launch the app into a warm session.
     public static let sessionURL = URL(string: "freeflow://session")!
@@ -30,26 +30,26 @@ public enum FFConstants {
         c.queryItems = [URLQueryItem(name: "transcribe", value: requestID)]
         return c.url ?? sessionURL
     }
-    public static let bundleIDApp = "com.jaydenghiyam.FreeFlow.iOS"
-    public static let bundleIDKeyboard = "com.jaydenghiyam.FreeFlow.iOS.Keyboard"
-    public static let logSubsystem = "com.jaydenghiyam.FreeFlow.iOS"
+    public static let bundleIDApp = "sh.jng.FreeFlow"
+    public static let bundleIDKeyboard = "sh.jng.FreeFlow.Keyboard"
+    public static let logSubsystem = "sh.jng.FreeFlow"
 
     /// Darwin notification names (no payload; read the group defaults after receiving one).
     public enum Note {
         /// Keyboard -> app: a new command is in `Keys.sessionCommand`.
-        public static let command = "com.jaydenghiyam.FreeFlow.session.command"
+        public static let command = "sh.jng.FreeFlow.session.command"
         /// App -> keyboard: `Keys.sessionState` changed.
-        public static let stateChanged = "com.jaydenghiyam.FreeFlow.session.state"
+        public static let stateChanged = "sh.jng.FreeFlow.session.state"
         /// App -> keyboard: a result for some request id is ready.
-        public static let resultReady = "com.jaydenghiyam.FreeFlow.session.result"
+        public static let resultReady = "sh.jng.FreeFlow.session.result"
         /// App -> keyboard: the session started or ended (heartbeat set or cleared).
-        public static let sessionChanged = "com.jaydenghiyam.FreeFlow.session.changed"
+        public static let sessionChanged = "sh.jng.FreeFlow.session.changed"
         /// Either side: settings changed.
-        public static let settingsChanged = "com.jaydenghiyam.FreeFlow.settings"
+        public static let settingsChanged = "sh.jng.FreeFlow.settings"
         /// Either side: history file changed.
-        public static let historyChanged = "com.jaydenghiyam.FreeFlow.history"
+        public static let historyChanged = "sh.jng.FreeFlow.history"
         /// Either side: dictionary file changed.
-        public static let dictionaryChanged = "com.jaydenghiyam.FreeFlow.dictionary"
+        public static let dictionaryChanged = "sh.jng.FreeFlow.dictionary"
     }
 
     /// Keys in the group UserDefaults.

@@ -88,7 +88,7 @@ class BrowserURLService {
     static let shared = BrowserURLService()
 
     private let logger = Logger(
-        subsystem: "com.jaydenghiyam.FreeFlow",
+        subsystem: "sh.jng.FreeFlow",
         category: "browser.applescript"
     )
     private let scriptTimeout: TimeInterval = 1.5

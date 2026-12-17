@@ -92,7 +92,7 @@ final class FlowBarController: ObservableObject {
 
     let levelMeter = FlowBarLevelMeter()
 
-    private let logger = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "FlowBar")
+    private let logger = Logger(subsystem: "sh.jng.FreeFlow", category: "FlowBar")
 
     private weak var engine: FreeFlowEngine?
     private weak var recorderUIManager: RecorderUIManager?

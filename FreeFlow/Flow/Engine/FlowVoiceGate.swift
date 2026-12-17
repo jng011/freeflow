@@ -53,7 +53,7 @@ actor FlowVoiceModel {
 
     private var diarizer: DiarizerManager?
     private var loading: Task<DiarizerBox?, Never>?
-    private let logger = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "VoiceGate")
+    private let logger = Logger(subsystem: "sh.jng.FreeFlow", category: "VoiceGate")
 
     /// Loads (once) and warms the voice model; true when it is ready.
     @discardableResult
@@ -146,8 +146,8 @@ final class FlowVoiceGate: @unchecked Sendable {
     private static let hop = 24_000  // 1.5 s
     private static let speechDB: Float = -45
 
-    private let queue = DispatchQueue(label: "com.jaydenghiyam.FreeFlow.voicegate")
-    private let logger = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "VoiceGate")
+    private let queue = DispatchQueue(label: "sh.jng.FreeFlow.voicegate")
+    private let logger = Logger(subsystem: "sh.jng.FreeFlow", category: "VoiceGate")
     private var samples: [Float] = []
     private var nextWindow = 0
     /// End sample of the last window sent for scoring.

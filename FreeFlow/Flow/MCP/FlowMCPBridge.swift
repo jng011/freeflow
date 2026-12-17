@@ -14,7 +14,7 @@ import OSLog
 final class FlowMCPBridge {
     static let shared = FlowMCPBridge()
 
-    private let logger = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "FlowMCPBridge")
+    private let logger = Logger(subsystem: "sh.jng.FreeFlow", category: "FlowMCPBridge")
     private let fileManager = FileManager.default
 
     private var timer: Timer?

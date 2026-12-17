@@ -82,7 +82,7 @@ public actor FFCloudSync {
 
     private let cacheURL: URL
     private var cache: FFCloudSyncCache
-    private static let log = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "cloudsync")
+    private static let log = Logger(subsystem: "sh.jng.FreeFlow", category: "cloudsync")
 
     public init(cacheURL: URL) {
         self.cacheURL = cacheURL

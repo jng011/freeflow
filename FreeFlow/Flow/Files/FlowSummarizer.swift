@@ -70,7 +70,7 @@ enum FlowSummaryStyle: String, CaseIterable, Identifiable {
 }
 
 enum FlowSummarizer {
-    private static let logger = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "FlowSummary")
+    private static let logger = Logger(subsystem: "sh.jng.FreeFlow", category: "FlowSummary")
 
     /// Chat models that can summarize (S1-mini is a single-task normalizer, not a chat model).
     static func isUsable(_ model: String) -> Bool { !FlowOllama.isS1Mini(model) }

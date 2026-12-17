@@ -51,7 +51,7 @@ final class ShortcutMonitor {
     private var tapRetryTimer: Timer?
     /// fn straight from the keyboard's HID reports; once live, fn events from the tap are ignored.
     private let fnHID = FnHIDMonitor()
-    private let logger = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "ShortcutMonitor")
+    private let logger = Logger(subsystem: "sh.jng.FreeFlow", category: "ShortcutMonitor")
 
     private static let shortcutInterruptionWindow: TimeInterval = 1.0
 

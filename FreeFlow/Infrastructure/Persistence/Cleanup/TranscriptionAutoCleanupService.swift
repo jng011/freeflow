@@ -6,12 +6,12 @@ import SwiftData
 final class TranscriptionAutoCleanupService {
     static let shared = TranscriptionAutoCleanupService()
 
-    private let logger = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "TranscriptionAutoCleanupService")
+    private let logger = Logger(subsystem: "sh.jng.FreeFlow", category: "TranscriptionAutoCleanupService")
     private var modelContext: ModelContext?
 
     private var recordingsDirectory: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("com.jaydenghiyam.FreeFlow")
+            .appendingPathComponent("sh.jng.FreeFlow")
             .appendingPathComponent("Recordings")
     }
 

@@ -153,7 +153,7 @@ class FreeFlowEngine: NSObject, ObservableObject {
     let assistantChat: AssistantChatService?
     private let pipeline: TranscriptionPipeline
 
-    let logger = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "FreeFlowEngine")
+    let logger = Logger(subsystem: "sh.jng.FreeFlow", category: "FreeFlowEngine")
 
     init(
         modelContext: ModelContext,
@@ -175,7 +175,7 @@ class FreeFlowEngine: NSObject, ObservableObject {
         }
 
         let appSupportDirectory = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("com.jaydenghiyam.FreeFlow")
+            .appendingPathComponent("sh.jng.FreeFlow")
         self.recordingsDirectory = appSupportDirectory.appendingPathComponent("Recordings")
 
         self.serviceRegistry = TranscriptionServiceRegistry(

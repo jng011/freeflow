@@ -48,7 +48,7 @@ final class FFLlamaModel: @unchecked Sendable {
         var hitLimit: Bool
     }
 
-    private static let log = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "Llama")
+    private static let log = Logger(subsystem: "sh.jng.FreeFlow", category: "Llama")
     private static let backend: Void = {
         llama_log_set({ level, text, _ in
             // Only errors reach the log; llama.cpp is very chatty at info level.

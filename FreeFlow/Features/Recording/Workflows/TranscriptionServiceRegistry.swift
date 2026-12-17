@@ -8,7 +8,7 @@ class TranscriptionServiceRegistry {
     private weak var modelProvider: (any WhisperModelProvider)?
     private let modelsDirectory: URL
     private let modelContext: ModelContext
-    private let logger = Logger(subsystem: "com.jaydenghiyam.FreeFlow", category: "TranscriptionServiceRegistry")
+    private let logger = Logger(subsystem: "sh.jng.FreeFlow", category: "TranscriptionServiceRegistry")
 
     private(set) lazy var localTranscriptionService = WhisperTranscriptionService(
         modelsDirectory: modelsDirectory,
